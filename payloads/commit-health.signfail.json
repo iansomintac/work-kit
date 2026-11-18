@@ -1,0 +1,18 @@
+{
+  "hook": "commit-health",
+  "args": [
+    "--hook"
+  ],
+  "expect": "nudge",
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git commit -m x"
+    },
+    "tool_response": {
+      "stdout": "",
+      "stderr": "error: gpg failed to sign the data"
+    }
+  }
+}

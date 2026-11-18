@@ -1,0 +1,20 @@
+{
+  "hook": "edit-tests",
+  "args": [],
+  "expect": "nudge",
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "cwd": "$TMP",
+    "tool_input": {
+      "file_path": "$TMP/a.js"
+    }
+  },
+  "env": {
+    "EDIT_TESTS_TIMEOUT_MS": "20000"
+  },
+  "files": {
+    "a.js": "export const a = 1;\n",
+    "package.json": "{\"scripts\":{\"test:related\":\"node -e process.exit(1)\"}}"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "hook": "sourced-stop",
+  "args": [],
+  "expect": "allow",
+  "stdin": ""
+}

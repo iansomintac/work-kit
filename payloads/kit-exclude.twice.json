@@ -1,0 +1,17 @@
+{
+  "hook": "kit-exclude",
+  "args": [],
+  "expect": "writes",
+  "stdin": {
+    "hook_event_name": "SessionStart",
+    "source": "startup"
+  },
+  "path": ".git/info/exclude",
+  "contains": ".kit/",
+  "files": {
+    ".git/info/exclude": ".kit/\n"
+  },
+  "git": {
+    "branch": "main"
+  }
+}

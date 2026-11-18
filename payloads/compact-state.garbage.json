@@ -1,0 +1,6 @@
+{
+  "hook": "compact-state",
+  "args": [],
+  "expect": "allow",
+  "stdin": "this is not json {"
+}

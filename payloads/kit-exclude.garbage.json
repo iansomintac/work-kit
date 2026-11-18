@@ -1,0 +1,6 @@
+{
+  "hook": "kit-exclude",
+  "args": [],
+  "expect": "allow",
+  "stdin": "not json"
+}
