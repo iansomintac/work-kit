@@ -1,0 +1,13 @@
+{
+  "hook": "agent-model-gate",
+  "args": [],
+  "expect": "nudge",
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Agent",
+    "tool_input": {
+      "prompt": "look it up",
+      "subagent_type": "general-purpose"
+    }
+  }
+}

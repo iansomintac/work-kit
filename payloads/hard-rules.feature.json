@@ -1,0 +1,12 @@
+{
+  "hook": "hard-rules",
+  "args": [],
+  "expect": "allow",
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git push origin feat/x"
+    }
+  }
+}

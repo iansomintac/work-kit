@@ -1,0 +1,15 @@
+{
+  "hook": "worker-cap",
+  "args": [
+    "--hook"
+  ],
+  "expect": "allow",
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Agent",
+    "tool_input": {
+      "subagent_type": "work-kit:implementer",
+      "prompt": "build it"
+    }
+  }
+}

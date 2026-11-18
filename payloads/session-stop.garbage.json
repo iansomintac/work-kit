@@ -1,0 +1,6 @@
+{
+  "hook": "session-stop",
+  "args": [],
+  "expect": "allow",
+  "stdin": "not json {"
+}

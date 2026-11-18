@@ -1,0 +1,16 @@
+{
+  "hook": "session-stop",
+  "args": [],
+  "expect": "allow",
+  "stdin": {
+    "hook_event_name": "Stop",
+    "session_id": "kit-sample",
+    "transcript_path": "$TMP/t.jsonl"
+  },
+  "env": {
+    "CLAUDE_STOP_AT_TOKENS": "1000000"
+  },
+  "files": {
+    "t.jsonl": "{\"type\":\"assistant\",\"message\":{\"usage\":{\"input_tokens\":450000}}}\n"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "hook": "agent-model-gate",
+  "args": [],
+  "expect": "allow",
+  "stdin": "[[["
+}

@@ -1,0 +1,6 @@
+{
+  "hook": "hard-rules",
+  "args": [],
+  "expect": "allow",
+  "stdin": "}{"
+}

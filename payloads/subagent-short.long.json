@@ -1,0 +1,9 @@
+{
+  "hook": "subagent-short",
+  "args": [],
+  "expect": "block",
+  "stdin": {
+    "hook_event_name": "SubagentStop",
+    "last_assistant_message": "line 1 of a long reply\nline 2 of a long reply\nline 3 of a long reply\nline 4 of a long reply\nline 5 of a long reply\nline 6 of a long reply\nline 7 of a long reply\nline 8 of a long reply\nline 9 of a long reply\nline 10 of a long reply\nline 11 of a long reply\nline 12 of a long reply\nline 13 of a long reply\nline 14 of a long reply\nline 15 of a long reply\nline 16 of a long reply\nline 17 of a long reply\nline 18 of a long reply\nline 19 of a long reply\nline 20 of a long reply\nline 21 of a long reply\nline 22 of a long reply\nline 23 of a long reply\nline 24 of a long reply\nline 25 of a long reply\nline 26 of a long reply\nline 27 of a long reply\nline 28 of a long reply\nline 29 of a long reply\nline 30 of a long reply\nline 31 of a long reply\nline 32 of a long reply\nline 33 of a long reply\nline 34 of a long reply\nline 35 of a long reply\nline 36 of a long reply\nline 37 of a long reply\nline 38 of a long reply\nline 39 of a long reply\nline 40 of a long reply"
+  }
+}

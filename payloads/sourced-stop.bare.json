@@ -1,0 +1,9 @@
+{
+  "hook": "sourced-stop",
+  "args": [],
+  "expect": "block",
+  "stdin": {
+    "hook_event_name": "Stop",
+    "last_assistant_message": "I recommend we switch the build to the new bundler."
+  }
+}

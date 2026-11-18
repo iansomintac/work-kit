@@ -1,0 +1,6 @@
+{
+  "hook": "skill-check",
+  "args": [],
+  "expect": "allow",
+  "stdin": "this is not json {"
+}

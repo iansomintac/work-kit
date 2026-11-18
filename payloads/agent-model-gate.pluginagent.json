@@ -1,0 +1,19 @@
+{
+  "hook": "agent-model-gate",
+  "args": [],
+  "expect": "allow",
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Agent",
+    "tool_input": {
+      "prompt": "look it up",
+      "subagent_type": "work-kit:research"
+    }
+  },
+  "env": {
+    "CLAUDE_PLUGIN_ROOT": "$TMP/plug"
+  },
+  "files": {
+    "plug/agents/research.md": "---\nname: research\nmodel: haiku\n---\nLook things up.\n"
+  }
+}
