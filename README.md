@@ -16,7 +16,7 @@ node ~/work-kit/setup/setup.mjs
 
 - 13 skills (planning, spec writing, test-first building, debugging, verification, running a plan with helpers, a note-keeping brain).
 - 5 agents (checker, implementer, plan-writer, final-reviewer, research).
-- 13 hooks (scripts, registered on 7 events) that keep helper replies short, nudge toward delegating, check commits and skill files, ask at each commit whether the task has ended, cap parallel workers, gate agent models, and keep the progress state across a compaction.
+- 14 hooks (scripts, registered on 7 events) that keep helper replies short, nudge toward delegating, check commits and skill files, ask at each commit whether the task has ended, keep a run's progress log written only through run-log, cap parallel workers, gate agent models, and keep the progress state across a compaction.
 
 ## Where state goes
 

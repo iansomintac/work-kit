@@ -1,0 +1,12 @@
+{
+  "hook": "progress-guard",
+  "expect": "deny",
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/repo/.kit/runs/login/progress.md",
+      "content": "| 1 | done |"
+    }
+  }
+}

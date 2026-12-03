@@ -1,0 +1,5 @@
+{
+  "hook": "progress-guard",
+  "expect": "allow",
+  "stdin": "this is not json {"
+}
