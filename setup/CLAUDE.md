@@ -31,3 +31,4 @@
 
 - Per project: `.kit/` (progress, step, runs, resume), excluded from git.
 - The brain: the plugin data folder, outside every project.
+- Work repositories do not feed the brain: nothing from a repository whose remote is owned by anyone but you goes into the brain; tell the owner instead. Set `BRAIN_HOME_OWNER` to your own GitHub account and the brain enforces it, refusing writes in any repository with a remote owned by someone else. Unset, nothing enforces it.

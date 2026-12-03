@@ -16,12 +16,12 @@ node ~/work-kit/setup/setup.mjs
 
 - 13 skills (planning, spec writing, test-first building, debugging, verification, running a plan with helpers, a note-keeping brain).
 - 5 agents (checker, implementer, plan-writer, final-reviewer, research).
-- 12 hooks (scripts, registered on 7 events) that keep helper replies short, nudge toward delegating, check commits and skill files, cap parallel workers, gate agent models, and keep the progress state across a compaction.
+- 14 hooks (scripts, registered on 7 events) that keep helper replies short, nudge toward delegating, check commits and skill files, ask at each commit whether the task has ended, keep a run's progress log written only through run-log, cap parallel workers, gate agent models, and keep the progress state across a compaction.
 
 ## Where state goes
 
 - Per project: `.kit/` (progress, step, runs, resume). It is added to that project's `.git/info/exclude`, so it never reaches a commit.
-- The brain: the plugin data folder, outside every project.
+- The brain: the plugin data folder, outside every project. Work repositories do not feed it: set `BRAIN_HOME_OWNER` (for example in the `env` block of `~/.claude/settings.json`) to your own GitHub account, and the brain refuses writes in any repository with a remote owned by someone else. Unset, that guard is off.
 
 ## Defaults to edit
 

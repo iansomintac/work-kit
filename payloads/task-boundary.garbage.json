@@ -1,0 +1,5 @@
+{
+  "hook": "task-boundary",
+  "expect": "allow",
+  "stdin": "this is not json {"
+}
