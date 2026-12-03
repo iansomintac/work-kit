@@ -1,0 +1,15 @@
+{
+  "hook": "task-boundary",
+  "expect": "nudge",
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git commit -m \"Add login form\""
+    },
+    "tool_response": {
+      "stdout": "[feature abc123] Add login form",
+      "stderr": ""
+    }
+  }
+}

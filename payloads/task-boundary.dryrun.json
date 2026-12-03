@@ -1,0 +1,15 @@
+{
+  "hook": "task-boundary",
+  "expect": "allow",
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git commit --dry-run -m x"
+    },
+    "tool_response": {
+      "stdout": "",
+      "stderr": ""
+    }
+  }
+}
