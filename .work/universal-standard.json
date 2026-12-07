@@ -1443,9 +1443,18 @@
     },
     {
       "id": "D2",
-      "question": "Approve the live pilot of docs/pilot.md: stage 1 at most $2 on Claude, then at most $9 more on Claude and $10 on Codex, API keys, a report between stages (ceilings the harness enforces; expected cost is unverified until stage 1 measures it)?",
+      "question": "Stage 1 ran on the subscription (D3; docs/evidence/2026-12-07-live-stage1.md). Approve stage 2 (Claude, all six cases, at most 34 launches on the subscription) and stage 3 (Codex on the API, at most $10), with a report between them?",
       "kind": "spend",
       "choice": null
+    },
+    {
+      "id": "D3",
+      "question": "Run stage 1 of the live pilot on the owner's Claude subscription instead of an API key: 4 launches of at most 10 minutes each, then a report?",
+      "kind": "spend",
+      "choice": "yes: stage 1 only, on the subscription",
+      "by": "ian",
+      "at": "2026-12-07T21:57:54.011Z",
+      "why": "Ian, in the session of 2026-12-07: 'Can you use my subscription instead of api?', then 'Yes' to exactly this question; recorded by the lead"
     }
   ],
   "costs": [],
@@ -1878,6 +1887,12 @@
       "event": "plan-reviewed",
       "by": "plan-reviewer-sonnet-5",
       "note": "minor: R18.b passes on arm A rows alone or on all-FAIL rows, which the owner's look covers; minor: stage 1 'not run' rows must be left out or replaced by stage 2's when copied"
+    },
+    {
+      "at": "2026-12-07T21:57:54.012Z",
+      "event": "decided",
+      "by": "ian",
+      "note": "D3: yes: stage 1 only, on the subscription"
     }
   ],
   "pins": {

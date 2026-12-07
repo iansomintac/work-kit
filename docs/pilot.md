@@ -1,6 +1,8 @@
 # Live pilot: proposal for the owner's approval
 
-Nothing here has been run against a model. `test/live.mjs` is the harness; its graders are proven without one
+Stage 1 has been run (2026-12-07, on the owner's subscription sign-in by his decision): four launches, four passes,
+`docs/evidence/2026-12-07-live-stage1.md`. Stages 2 and 3 have not, and wait for the owner. As first proposed:
+nothing here has been run against a model. `test/live.mjs` is the harness; its graders are proven without one
 (`node test/live.mjs <dir> --tool dry`: 18 of 18 checks, in the test suite as "live pilot"). A real tool is refused
 unless `WK_LIVE=1` and `--ceiling <usd>` are both given.
 
@@ -63,7 +65,9 @@ Claude Code 2.1.337, codex-cli 0.162.0 (`claude --version`, `codex --version`, 2
 
 ## Sign-in
 
-API keys for both, not a subscription login.
+Proposed: API keys for both, not a subscription login. Decided by the owner for stage 1: his Claude subscription
+(`--auth plan`: nothing is charged, the limit is a number of launches, and `usd` is only the estimate the tool
+prints). Codex stays on the API.
 
 - Claude: Anthropic's Consumer Terms bar access "through automated or non-human means, whether through a bot,
   script, or otherwise" except "via an Anthropic API Key or where we otherwise explicitly permit it"
@@ -107,7 +111,17 @@ answers 401 without a key, so the Claude stages need an API key entered once thr
 Stop after each stage and report before the next. If stage 1 shows a launch costs more than half its cap, stages 2
 and 3 are re-priced and re-approved instead of run.
 
+## After stage 1: what stages 2 and 3 would take
+
+Measured in stage 1: a launch took 3 to 9 seconds, 2 to 6 turns and an estimated $0.03 to $0.045 at API prices,
+under a tenth of its $0.50 cap. On the subscription, stage 2 is 10 single launches plus two managed runs of at most
+12 launches each: at most 34 launches (`--auth plan --launches 34`). How many launches a managed run really takes
+with a real planner is not measured yet; that is what stage 2 is for. Stage 3 (Codex, API) keeps its $10 ceiling;
+its real cost is unmeasured.
+
 ## Budget for approval
+
+(As first proposed, before stage 1 ran on the subscription.)
 
 At most $21 in API charges: $11 to Anthropic, $10 to OpenAI. These are ceilings the harness enforces, not
 estimates. Expected cost is unverified: no launch has been measured. For scale only, at Sonnet 5.5's list price of

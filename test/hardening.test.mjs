@@ -320,6 +320,17 @@ test('live pilot: no real agent without WK_LIVE=1 and the owner\'s ceiling; ever
   assert.equal(charged({ usd: 0, timed_out: true }, 0.5), 0.5, 'a launch that reported nothing counts as its whole limit');
   assert.equal(charged({ usd: 0.12, timed_out: true }, 0.5), 0.5);
   assert.equal(live(['--tool', 'claude', '--ceiling', 'Infinity'], { WK_LIVE: '1' }).status, 2, 'a ceiling is a number of dollars');
+  // On a plan sign-in nothing is charged, so the owner's limit is a number of launches, and it is just as required.
+  const noLimit = live(['--tool', 'claude', '--auth', 'plan'], { WK_LIVE: '1' });
+  assert.equal(noLimit.status, 2);
+  assert.match(noLimit.stderr, /--launches/);
+  assert.equal(live(['--tool', 'claude', '--auth', 'plan', '--launches', '4']).status, 2, 'and WK_LIVE=1 still');
+  const { fits } = await import('./live.mjs');
+  assert.equal(fits({ auth: 'plan', launches: 4 }, { launches: 3 }, 1), true);
+  assert.equal(fits({ auth: 'plan', launches: 4 }, { launches: 4 }, 1), false, 'the fifth launch does not start');
+  assert.equal(fits({ auth: 'key', ceiling: 2 }, { usd: 1.5 }, 0.5), true);
+  assert.equal(fits({ auth: 'key', ceiling: 2 }, { usd: 1.75 }, 0.5), false);
+  assert.ok(command('claude', { cap: 0.5, arm: 'A', turns: 30 }).join(' ').includes('--max-turns 30'));
   assert.ok(command('claude', { model: 'sonnet', cap: 0.5, arm: 'A' }).join(' ').includes('--max-budget-usd 0.5'));
   assert.ok(!command('claude', { cap: 0.5, arm: 'A' }).includes('--plugin-dir'), 'the tool alone gets no work-kit');
   assert.ok(command('claude', { cap: 0.5, arm: 'B' }).includes('--plugin-dir'));

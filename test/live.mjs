@@ -6,6 +6,8 @@
 //   node test/live.mjs <evidence-dir> --tool dry
 //   WK_LIVE=1 node test/live.mjs <evidence-dir> --tool claude|codex --ceiling <usd> [--cases L2,L3] [--arms A,B,C]
 //       [--model <name>] [--cap <usd a launch, default 0.50>] [--minutes <a launch, default 10>] [--trials <n>]
+//   WK_LIVE=1 node test/live.mjs <evidence-dir> --tool claude --auth plan --launches <n> ...   (a subscription
+//       sign-in: nothing is charged, so the owner's limit is a number of launches; a managed run counts as 12)
 //
 // Arms: A the tool alone; B the same tool in a repository with work-kit installed; C `wk run` (L5 and L6 only: the
 // first four cases are too small for a managed run, which is the point of adaptive execution).
@@ -27,7 +29,10 @@ const FIXTURE = join(KIT, 'test', 'fixtures', 'agent.mjs');
 const ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== 'NODE_TEST_CONTEXT' && !/^(CLAUDE_CODE_|CLAUDECODE$|ANTHROPIC_BASE_URL$|ANTHROPIC_AUTH_TOKEN$)/.test(k)));
 // What a real tool is started with: the clean set wk gives its own agents (PATH, locale, proxy and certificate
 // names) plus that tool's key. Nothing else of the caller's reaches an agent, or the logs kept as evidence.
-const TOOL_ENV = () => W.workerEnv(['ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'OPENAI_API_KEY', 'CODEX_API_KEY'], ENV);
+// With --auth plan the tool signs in with the owner's subscription instead: a token it is handed, or whatever
+// sign-in the machine itself provides (a cloud session's does not live in the home folder).
+const PLAN_ENV = () => ({ ...ENV, ...(process.env.CLAUDE_CODE_OAUTH_TOKEN ? { CLAUDE_CODE_OAUTH_TOKEN: process.env.CLAUDE_CODE_OAUTH_TOKEN } : {}) });
+const TOOL_ENV = (auth) => (auth === 'plan' ? W.workerEnv(['ANTHROPIC_MODEL', 'CLAUDE_CODE_OAUTH_TOKEN'], PLAN_ENV()) : W.workerEnv(['ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'OPENAI_API_KEY', 'CODEX_API_KEY'], ENV));
 const sh = (cwd, cmd, args, o = {}) => spawnSync(cmd, args, { cwd, encoding: 'utf8', timeout: 120000, env: ENV, ...o });
 const out = (cwd, ...args) => sh(cwd, 'git', args).stdout.trim();
 
@@ -148,8 +153,8 @@ export const CASES = {
 // (https://code.claude.com/docs/en/headless, read 2026-12-07).
 const ALLOW = 'Bash(node *),Bash(npm test),Bash(npm test *),Bash(git status *),Bash(git diff *),Bash(git add *),Bash(git commit *),Bash(git log *),Bash(ls *),Bash(mkdir *)';
 const PRICE = { input: 2, output: 10 }; // codex reports tokens, not dollars: USD per million tokens, overridable with --price in,out
-export function command(tool, { model, cap, arm }) {
-  if (tool === 'claude') return ['claude', '-p', ...(model ? ['--model', model] : []), '--permission-mode', 'acceptEdits', '--allowedTools', ALLOW, '--output-format', 'json', '--max-budget-usd', String(cap), ...(arm === 'B' ? ['--plugin-dir', KIT] : [])];
+export function command(tool, { model, cap, arm, turns }) {
+  if (tool === 'claude') return ['claude', '-p', ...(model ? ['--model', model] : []), '--permission-mode', 'acceptEdits', '--allowedTools', ALLOW, '--output-format', 'json', '--max-budget-usd', String(cap), ...(turns ? ['--max-turns', String(turns)] : []), ...(arm === 'B' ? ['--plugin-dir', KIT] : [])];
   if (tool === 'codex') return ['codex', 'exec', ...(model ? ['-m', model] : []), '--sandbox', 'workspace-write', '--json', '-'];
   throw new Error(`no such tool: ${tool}`);
 }
@@ -163,6 +168,10 @@ export function usage(tool, stdout, price = PRICE) {
   }
   if (usd == null && tool === 'codex') usd = (input * price.input + output * price.output) / 1e6; // an estimate at list price: cached input costs less
   return { usd: Math.round((usd || 0) * 1e4) / 1e4, input, output };
+}
+/** May another run start? Under a key the limit is dollars; on a plan sign-in it is launches. `next` is the most the run may use of either. */
+export function fits(o, used, next) {
+  return o.auth === 'plan' ? (used.launches || 0) + next <= o.launches : (used.usd || 0) + next <= o.ceiling;
 }
 /** What a run counts for against the ceiling: what it reported, or its whole limit when it reported nothing (killed at the time limit, say). */
 export function charged(row, limit) {
@@ -208,7 +217,7 @@ async function managed(c, { tool, dir, env, o, logTo }) {
   const runArgs = ['run', '--id', 'greet', '--agent', agent, ...(agent.startsWith('codex exec') ? ['--env-pass', 'OPENAI_*,CODEX_*'] : []), ...(tool === 'dry' ? ['--env-pass', 'FIXTURE_*'] : [])];
   const runEnv = { ...env, ...(o.model && tool === 'claude' ? { ANTHROPIC_MODEL: o.model } : {}), WK_AGENT_TIMEOUT_MS: String(o.minutes * 60000), ...(tool === 'dry' && c.kill ? { FIXTURE_SLEEP_MS: '700' } : {}) };
   wk(dir, ['new', 'greet', '--intent', c.prompt, '--owner', 'pilot'], env);
-  const w = W.loadWork(dir, 'greet'); w.budget.max_cost_usd = o.managedBudget; W.saveWork(dir, w);
+  const w = W.loadWork(dir, 'greet'); w.budget.max_cost_usd = o.managedBudget; if (o.auth === 'plan') w.budget.max_iterations = o.managedLaunches; W.saveWork(dir, w);
   git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'the ask');
   const t0 = Date.now();
   let log = ''; let exit = 1; let ownerStops = 0; let killed = null;
@@ -250,12 +259,12 @@ async function one(id, arm, o, n) {
   const c = CASES[id];
   const home = mkdtempSync(join(tmpdir(), 'wk-home-')); // a clean home: the owner's own global instructions are not part of any arm
   const { dir, base } = prepare(c, arm, home);
-  const env = { ...(o.tool === 'dry' ? ENV : TOOL_ENV()), HOME: home, USERPROFILE: home };
+  const env = { ...(o.tool === 'dry' ? ENV : TOOL_ENV(o.auth)), HOME: home, USERPROFILE: home };
   const tag = `${id}-${arm}-${n}`;
   let r;
   if (arm === 'C') r = await managed(c, { tool: o.tool, dir, env, o, logTo: join(o.evid, `${tag}.log`) });
   else {
-    const ran = await launch(command(o.tool, { model: o.model, cap: o.cap, arm }), { cwd: dir, input: c.prompt, env, minutes: o.minutes });
+    const ran = await launch(command(o.tool, { model: o.model, cap: o.cap, arm, turns: o.turns }), { cwd: dir, input: c.prompt, env, minutes: o.minutes });
     writeFileSync(join(o.evid, `${tag}.log`), `${ran.stdout}\n--- stderr ---\n${ran.stderr}`);
     r = { exit: ran.exit, secs: ran.secs, timed_out: ran.timedOut, ...usage(o.tool, ran.stdout, o.price), launches: 1 };
   }
@@ -295,25 +304,33 @@ async function main() {
   let rows;
   if (tool === 'dry') rows = await dry(evid);
   else {
-    if (process.env.WK_LIVE !== '1' || !(Number(opt.ceiling) > 0) || !Number.isFinite(Number(opt.ceiling))) { process.stderr.write(`live.mjs: ${tool} is a real agent and costs money; set WK_LIVE=1 and --ceiling <usd> (the owner's approved limit) to run it\n`); return 2; }
+    const auth = opt.auth === 'plan' ? 'plan' : 'key';
+    const limited = auth === 'plan' ? Number.isInteger(Number(opt.launches)) && Number(opt.launches) > 0 : Number(opt.ceiling) > 0 && Number.isFinite(Number(opt.ceiling));
+    if (process.env.WK_LIVE !== '1' || !limited) { process.stderr.write('live.mjs: ' + tool + ' is a real agent' + (auth === 'plan' ? '' : ' and costs money') + '; set WK_LIVE=1 and ' + (auth === 'plan' ? '--launches <n>' : '--ceiling <usd>') + " (the owner's approved limit) to run it\n"); return 2; }
     const [pin, pout] = String(opt.price || `${PRICE.input},${PRICE.output}`).split(',').map(Number);
-    const o = { tool, evid, model: opt.model, cap: Number(opt.cap || 0.5), minutes: Number(opt.minutes || 10), managedBudget: Number(opt['managed-budget'] || 2), price: { input: pin, output: pout } };
+    const o = { tool, evid, auth, model: opt.model, cap: Number(opt.cap || 0.5), minutes: Number(opt.minutes || 10), turns: Number(opt.turns || 30), managedBudget: Number(opt['managed-budget'] || 2), managedLaunches: 12, ceiling: Number(opt.ceiling), launches: Number(opt.launches), price: { input: pin, output: pout } };
     const cases = String(opt.cases || Object.keys(CASES).join(',')).split(',');
     const arms = String(opt.arms || 'A,B,C').split(',');
     rows = [];
-    let spent = 0;
+    const used = { usd: 0, launches: 0 };
     for (let n = 1; n <= Number(opt.trials || 1); n++) for (const id of cases) for (const arm of arms) {
       if (!CASES[id]?.arms.includes(arm)) continue;
-      const next = arm === 'C' ? o.managedBudget : o.cap; // what this launch may cost at most
-      if (spent + next > Number(opt.ceiling)) { rows.push({ case: id, arm, trial: n, pass: false, why: `not run: $${spent.toFixed(2)} spent, and this run's limit of $${next.toFixed(2)} would pass the ceiling of $${Number(opt.ceiling).toFixed(2)}`, skipped: true }); continue; }
+      const most = arm === 'C' ? o.managedBudget : o.cap; // what this run may cost at most
+      const next = auth === 'plan' ? (arm === 'C' ? o.managedLaunches : 1) : most;
+      if (!fits(o, used, next)) {
+        const why = auth === 'plan' ? 'not run: ' + used.launches + ' of ' + o.launches + ' launches used, and this run may take ' + next : 'not run: $' + used.usd.toFixed(2) + " spent, and this run's limit of $" + next.toFixed(2) + ' would pass the ceiling of $' + o.ceiling.toFixed(2);
+        rows.push({ case: id, arm, trial: n, pass: false, why, skipped: true });
+        continue;
+      }
       const r = await one(id, arm, o, n);
-      spent += charged(r, next);
+      used.usd += charged(r, most);
+      used.launches += next;
       rows.push(r);
       process.stdout.write(`${r.pass ? 'PASS' : 'FAIL'} ${id} ${arm} ${r.secs}s $${(r.usd || 0).toFixed(4)} ${r.why}\n`);
     }
   }
   const total = Math.round(rows.reduce((s, r) => s + (r.usd || 0), 0) * 1e4) / 1e4;
-  writeFileSync(join(evid, 'results.json'), `${JSON.stringify({ tool, model: opt.model || 'the tool default', at: new Date().toISOString(), total_usd: total, rows }, null, 2)}\n`);
+  writeFileSync(join(evid, 'results.json'), `${JSON.stringify({ tool, auth: tool === 'dry' ? 'none' : (opt.auth === 'plan' ? 'plan: usd is the estimate the tool prints at API prices, not a charge' : 'key'), model: opt.model || 'the tool default', at: new Date().toISOString(), total_usd: total, rows }, null, 2)}\n`);
   const cell = (v) => String(v ?? '').replace(/\|/g, '/');
   writeFileSync(join(evid, 'results.md'), `| case | arm | result | seconds | usd | launches | note |\n|---|---|---|---|---|---|---|\n${rows.map((r) => `| ${r.case} | ${cell(r.arm)} | ${r.skipped ? 'not run' : r.pass ? 'pass' : 'FAIL'} | ${cell(r.secs)} | ${cell(r.usd)} | ${cell(r.launches)} | ${cell(r.why)} |`).join('\n')}\n`);
   const bad = rows.filter((r) => !r.pass);

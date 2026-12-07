@@ -56,6 +56,7 @@ const MUTANTS = {
   'a pipe in place of the result holds the loop': [' | (constants.O_NONBLOCK || 0));', ');', 'lib/driver.mjs', HARD, '^a named pipe'],
   'results are asked for where a sandbox cannot write': ["process.platform !== 'win32' && existsSync('/tmp') ? '/tmp' : tmpdir()", "join(root, '.git')", 'lib/driver.mjs', HARD, '^agents hand results'],
   'any refused push is blamed on another machine': ["if (/non-fast-forward|fetch first/.test(r.stderr || '')) return", "if (/rejected|non-fast-forward|fetch first/.test(r.stderr || '')) return", 'lib/driver.mjs', HARD, '^a push the remote refuses'],
+  'the launch limit on a plan sign-in is not kept': ["return o.auth === 'plan' ? (used.launches || 0) + next <= o.launches :", "return o.auth === 'plan' ? true :", 'test/live.mjs', HARD, '^live pilot'],
   'a launch that reported nothing counts as free': ['return row.usd > 0 && !row.timed_out ? row.usd : Math.max(row.usd || 0, limit);', 'return row.usd || 0;', 'test/live.mjs', HARD, '^live pilot'],
   'complex work starts without a plan review': ["if (work.tier === 'complex' && unreviewed(work).includes(id)) throw", 'if (false) throw', null, null, '^complex work: a reader'],
   'a task needs no reason': ["if (work.tier === 'complex' && (t.traces || []).length && !t.why &&", 'if (false &&', null, null, '^complex work: each task says why'],
