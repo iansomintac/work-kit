@@ -1,9 +1,0 @@
-{
-  "hook": "sourced-stop",
-  "args": [],
-  "expect": "allow",
-  "stdin": {
-    "hook_event_name": "Stop",
-    "last_assistant_message": "I recommend the new bundler; see https://example.com/docs for the numbers."
-  }
-}

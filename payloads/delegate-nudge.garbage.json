@@ -1,6 +1,0 @@
-{
-  "hook": "delegate-nudge",
-  "args": [],
-  "expect": "allow",
-  "stdin": "this is not json {"
-}

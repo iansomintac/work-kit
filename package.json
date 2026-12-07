@@ -1,0 +1,15 @@
+{
+  "name": "work-kit",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "One method from request to verified outcome, for Claude Code, Codex and Yunagi Hours.",
+  "bin": { "wk": "bin/wk" },
+  "exports": { "./work": "./lib/work.mjs", "./driver": "./lib/driver.mjs", "./install": "./install/install.mjs" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/work.test.mjs test/conformance.test.mjs",
+    "conformance": "node --test test/*.test.mjs",
+    "mutation": "node tools/mutation.mjs"
+  }
+}

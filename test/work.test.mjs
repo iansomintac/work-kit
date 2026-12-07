@@ -1,0 +1,216 @@
+// The contract's rules, one at a time. Each test names the failure it prevents.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as W from '../lib/work.mjs';
+import { tempRepo, write, git, sampleDefinition, BUILD } from './helpers.mjs';
+
+const fresh = (tier = 'standard') => sampleDefinition(W.newWork({ id: 'greet', intent: 'add a documented greet function', tier, owner: 'ian' }));
+const codes = (w) => W.validate(w).map((e) => e.code);
+
+test('a well-formed plan validates', () => {
+  assert.deepEqual(W.validate(fresh()), []);
+});
+
+test('detects a missing requirement: an ask no requirement covers', () => {
+  const w = fresh();
+  w.asks.push({ id: 'A3', text: 'and a farewell function', covered_by: [] });
+  assert.ok(codes(w).includes('missing-requirement'));
+  w.asks[2].excluded = 'owner said later';
+  assert.ok(!codes(w).includes('missing-requirement'));
+});
+
+test('rejects unjustified work: a task that traces nothing', () => {
+  const w = fresh();
+  w.tasks.push({ id: 'T9', title: 'refactor the logger while here', verify: { run: 'true' } });
+  assert.ok(codes(w).includes('unjustified'));
+  assert.throws(() => W.start(w, 'T0'), /plan has problems/);
+});
+
+test('a prerequisite is justified only through a task that serves a requirement, and must be depended on', () => {
+  const w = fresh();
+  w.tasks[1].depends = [];
+  assert.ok(codes(w).includes('order'));
+});
+
+test('every must requirement needs an observable acceptance check and a path to meet it', () => {
+  const w = fresh();
+  w.requirements.push({ id: 'R3', must: true, text: 'fast', accept: [] });
+  w.asks[0].covered_by.push('R3');
+  assert.ok(codes(w).includes('untestable'));
+  w.requirements[2].accept = [{ id: 'R3.a', run: 'true' }];
+  assert.ok(codes(w).includes('uncovered'));
+  w.requirements[2].gap = false; // inspection showed it is already met; reconcile still checks it
+  assert.deepEqual(W.validate(w), []);
+});
+
+test('dependency cycles are refused', () => {
+  const w = fresh();
+  w.tasks[0].depends = ['T2'];
+  assert.ok(codes(w).includes('cycle'));
+});
+
+test('enforces dependency order', () => {
+  const dir = tempRepo();
+  const w = fresh();
+  assert.throws(() => W.start(w, 'T1'), /depends on T0/);
+  assert.equal(W.next(w).task, 'T0');
+  W.start(w, 'T0');
+  BUILD.T0(dir);
+  assert.equal(W.verify(w, 'T0', { cwd: dir }).ok, true);
+  assert.equal(W.next(w).task, 'T1');
+});
+
+test('verification runs the check itself: a claim is not evidence', () => {
+  const dir = tempRepo();
+  const w = fresh();
+  W.start(w, 'T0');
+  // the builder says it is done but made nothing
+  const v = W.verify(w, 'T0', { cwd: dir });
+  assert.equal(v.ok, false);
+  assert.equal(w.tasks[0].state, 'failed');
+  assert.match(W.next(w).reason, /retry 2 of 2/);
+});
+
+test('two failed attempts park a task and block what depends on it', () => {
+  const dir = tempRepo();
+  const w = fresh();
+  for (let i = 0; i < 2; i++) { W.start(w, 'T0'); W.verify(w, 'T0', { cwd: dir }); }
+  assert.equal(w.tasks[0].state, 'parked');
+  assert.deepEqual([...W.blockedTasks(w)].sort(), ['T1', 'T2']);
+  assert.equal(W.next(w).action, 'stop');
+});
+
+test('recovers interrupted work: a task left doing is resumed first', () => {
+  const w = fresh();
+  W.start(w, 'T0'); // the session dies here
+  const again = JSON.parse(JSON.stringify(w)); // a new session reads the committed file
+  assert.deepEqual([W.next(again).action, W.next(again).task], ['resume', 'T0']);
+  assert.doesNotThrow(() => W.start(again, 'T0'));
+});
+
+test('prevents false completion: all tasks verified is not done until the outcome passes', () => {
+  const dir = tempRepo();
+  const w = fresh();
+  w.requirements[1].accept[0].run = 'grep -q "greet(name) returns" README.md'; // stricter than T2's own check
+  w.tasks[2].verify = { run: 'grep -q greet README.md' };
+  for (const id of ['T0', 'T1', 'T2']) { W.start(w, id); if (id === 'T2') write(dir, 'README.md', 'greet is here\n'); else BUILD[id](dir); assert.equal(W.verify(w, id, { cwd: dir }).ok, true, id); }
+  assert.equal(W.next(w).action, 'reconcile');
+  const rec = W.reconcile(w, { cwd: dir });
+  assert.equal(rec.ok, false);
+  assert.deepEqual(rec.failing, ['R2.a']);
+  assert.equal(w.status, 'active');
+  const n = W.next(w);
+  assert.equal(n.action, 'gap');
+  assert.deepEqual(n.failing, ['R2.a']);
+  // the gap is closed by a new traced task, then the outcome passes
+  w.tasks.push({ id: 'T3', title: 'document what greet returns', traces: ['R2'], depends: ['T2'], verify: { accept: 'R2.a' } });
+  assert.equal(W.next(w).task, 'T3');
+  W.start(w, 'T3'); BUILD.T2(dir); W.verify(w, 'T3', { cwd: dir });
+  assert.equal(W.reconcile(w, { cwd: dir }).ok, true);
+  assert.equal(w.status, 'done');
+  assert.equal(W.next(w).action, 'done');
+});
+
+test('complex work defines done and gets it approved before tasks; a later change voids the approval', () => {
+  const w = W.newWork({ id: 'big', intent: 'x', tier: 'complex', owner: 'ian' });
+  const tasks = fresh().tasks;
+  Object.assign(w, { asks: fresh().asks, requirements: fresh().requirements, tasks: [] });
+  assert.equal(W.next(w).action, 'approve-requirements');
+  assert.throws(() => W.approve(w, 'requirements', { by: 'agent' }), /only the owner/);
+  W.approve(w, 'requirements', { by: 'ian' });
+  w.tasks = tasks;
+  assert.deepEqual(W.validate(w), []);
+  w.requirements[0].text = 'greet(name) returns "hi, <name>"';
+  assert.equal(W.next(w).action, 'approve-requirements');
+  assert.ok(codes(w).includes('unapproved'));
+});
+
+test('owner-only decisions stop the work that needs them, and only the owner answers', () => {
+  const w = fresh();
+  W.decide(w, 'D1', { question: 'publish to npm?', kind: 'publish' });
+  w.tasks[2].needs = ['D1'];
+  w.tasks[0].state = 'verified'; w.tasks[0].evidence = [{ ok: true, check: 'test -d src' }];
+  w.tasks[1].state = 'verified'; w.tasks[1].evidence = [{ ok: true }];
+  assert.equal(W.next(w).action, 'ask-owner');
+  assert.throws(() => W.decide(w, 'D1', { choice: 'yes', by: 'agent' }), /only the owner/);
+  W.decide(w, 'D1', { choice: 'yes', by: 'ian' });
+  assert.equal(W.next(w).task, 'T2');
+  W.decide(w, 'D2', { question: 'name the helper', kind: 'reversible', choice: 'fmt', by: 'agent' }); // agent may
+});
+
+test('independent review: the builder cannot review its own task', () => {
+  const dir = tempRepo();
+  const w = fresh();
+  w.tasks[0].review = true;
+  W.start(w, 'T0', { by: 'builder-1' }); BUILD.T0(dir); W.verify(w, 'T0', { cwd: dir });
+  assert.equal(w.tasks[0].state, 'review');
+  assert.throws(() => W.review(w, 'T0', { by: 'builder-1', pass: true }), /must not be the builder/);
+  W.review(w, 'T0', { by: 'reviewer-1', pass: true });
+  assert.equal(w.tasks[0].state, 'verified');
+});
+
+test('scope: changes outside the declared paths fail verification', () => {
+  const dir = tempRepo();
+  const w = fresh();
+  w.base = git(dir, 'rev-parse', 'HEAD');
+  w.scope.allow = ['src/**', 'README.md'];
+  W.start(w, 'T0'); BUILD.T0(dir); write(dir, 'deploy/prod.yml', 'x');
+  const v = W.verify(w, 'T0', { cwd: dir });
+  assert.equal(v.ok, false);
+  assert.match(v.reason, /outside scope: deploy\/prod.yml/);
+});
+
+test('budget: spend at the cap stops the work', () => {
+  const w = fresh();
+  w.budget.max_cost_usd = 1;
+  W.addCost(w, { usd: 0.6 }); W.addCost(w, { usd: 0.5 });
+  assert.equal(W.next(w).action, 'stop');
+  assert.match(W.next(w).reason, /budget/);
+});
+
+test('integrity (CI): hand-marked state, a swapped check or an unreconciled done is caught', () => {
+  const dir = tempRepo();
+  const w = fresh();
+  w.tasks[0].state = 'verified'; // edited by hand
+  assert.match(W.integrity(w, { cwd: dir }).join('\n'), /T0: marked verified without passing evidence/);
+  w.tasks[0].evidence = [{ ok: true, check: 'test -d src' }];
+  assert.deepEqual(W.integrity(w, { cwd: dir }), []);
+  w.tasks[0].verify.run = 'true'; // swapped for a check that cannot fail
+  assert.match(W.integrity(w, { cwd: dir }).join('\n'), /current check/);
+  w.tasks[0].verify.run = 'test -d src';
+  assert.match(W.integrity(w, { cwd: dir, rerun: true }).join('\n'), /T0: check fails now/); // src/ never existed
+  w.status = 'done';
+  assert.match(W.integrity(w, { cwd: dir }).join('\n'), /without a passing reconciliation/);
+});
+
+test('human acceptance needs the owner, recorded', () => {
+  const dir = tempRepo();
+  const w = fresh();
+  w.requirements[1].accept.push({ id: 'R2.look', human: 'the README reads well' });
+  for (const id of ['T0', 'T1', 'T2']) { W.start(w, id); BUILD[id](dir); W.verify(w, id, { cwd: dir }); }
+  assert.deepEqual(W.reconcile(w, { cwd: dir }).failing, ['R2.look']);
+  assert.throws(() => W.approve(w, 'R2.look', { by: 'agent' }), /only the owner/);
+  W.approve(w, 'R2.look', { by: 'ian' });
+  assert.equal(W.reconcile(w, { cwd: dir }).ok, true);
+});
+
+test('the builder packet carries the purpose, the check and a previous failure', () => {
+  const w = fresh();
+  w.tasks[1].last_failure = 'check failed (exit 1)';
+  const p = W.packet(w, 'T1');
+  assert.match(p, /Serves: R1/);
+  assert.match(p, /Done when:/);
+  assert.match(p, /PREVIOUS ATTEMPT FAILED/);
+});
+
+test('the published schema and types agree with the library (no drift)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const schema = JSON.parse(readFileSync(new URL('../schemas/work.schema.json', import.meta.url), 'utf8'));
+  assert.deepEqual(schema.$defs.task.properties.state.enum, W.TASK_STATES);
+  assert.deepEqual(schema.properties.tier.enum, W.TIERS);
+  assert.equal(schema.properties.schema.const, W.SCHEMA);
+  const dts = readFileSync(new URL('../contracts/work.d.ts', import.meta.url), 'utf8');
+  for (const s of W.TASK_STATES) assert.ok(dts.includes(`'${s}'`), s);
+  const w = fresh();
+  for (const k of schema.required) assert.ok(k in w, `newWork() lacks required ${k}`);
+});

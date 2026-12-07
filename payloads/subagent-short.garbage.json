@@ -1,6 +1,0 @@
-{
-  "hook": "subagent-short",
-  "args": [],
-  "expect": "allow",
-  "stdin": "this is not json {"
-}

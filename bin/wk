@@ -1,0 +1,195 @@
+#!/usr/bin/env node
+// wk: the work-kit command line. The same commands serve Claude Code, Codex, a shell, CI and the Yunagi Hours service.
+// State: .work/<id>.json at the repository root, committed with the work. Run `wk help` for the commands.
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as W from '../lib/work.mjs';
+import { judgePush } from '../lib/push-rules.mjs';
+import { drive } from '../lib/driver.mjs';
+
+const HELP = `wk: work-kit (schema ${W.SCHEMA})
+
+  wk new <id> --intent "<request>" [--tier standard|complex] [--owner <name>]
+  wk status [--id <id>]              one short summary per active initiative
+  wk next [--id <id>] [--json]       the next action (start, resume, verify, reconcile, ask-owner, ...)
+  wk validate [--id <id>]            traceability, coverage, dependencies; exit 1 on any problem
+  wk packet <task>                   the brief for a fresh builder
+  wk start <task> [--by <actor>]     claim a task (refused if unjustified or dependencies are unverified)
+  wk verify <task>                   run the task's check here and record evidence
+  wk review <task> --pass|--fail --by <actor> [--note <text>]   independent review (not the builder)
+  wk approve <requirements|task|acceptance-id> --by <owner>
+  wk decide <D> [--question <q>] [--kind <kind>] [--choice <c>] [--by <actor>] [--why <text>]
+  wk cost [--task <t>] [--usd <n>] [--tokens <n>]
+  wk reconcile [--id <id>]           run every must acceptance check; done only if all pass
+  wk check [--rerun]                 CI gate: every initiative's state is backed by evidence (exit 1 otherwise)
+  wk run [--agent claude|codex|"<command>"] [--id <id>]   drive to done or to the owner, one fresh agent per step
+  wk abandon --reason <text>
+  wk hook session-start|stop|pre-tool   hook entry points (Claude Code and Codex share the JSON shape)
+`;
+
+function parse(argv) {
+  const pos = [];
+  const opt = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const k = a.slice(2);
+      if (i + 1 < argv.length && !argv[i + 1].startsWith('--')) opt[k] = argv[++i];
+      else opt[k] = true;
+    } else pos.push(a);
+  }
+  return { pos, opt };
+}
+
+const root = () => W.gitRoot(process.cwd());
+const out = (s) => process.stdout.write(`${s}\n`);
+const fail = (s, code = 1) => { process.stderr.write(`wk: ${s}\n`); process.exit(code); };
+
+function pick(r, opt) {
+  const id = opt.id || process.env.WK_ID;
+  if (id) { if (!existsSync(W.workPath(r, id))) fail(`no initiative ${id} in ${W.workDir(r)}`); return W.loadWork(r, id); }
+  const act = W.activeWork(r);
+  if (act.length === 1) return act[0];
+  if (!act.length) fail('no active initiative here (wk new <id> --intent "..."); simple changes need none');
+  fail(`several active initiatives (${act.map((w) => w.id).join(', ')}): pass --id`);
+}
+
+function mutate(r, opt, fn) {
+  const w = pick(r, opt);
+  const res = fn(w);
+  W.saveWork(r, w);
+  return res;
+}
+
+// ---- hooks ----------------------------------------------------------------------------------------------------------
+
+function readStdin() { try { return JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch { return {}; } }
+
+const AGENT_ACTIONS = new Set(['start', 'resume', 'review', 'reconcile', 'gap', 'fix-plan']);
+
+function hook(event) {
+  const input = readStdin();
+  const r = W.gitRoot(input.cwd || process.cwd());
+  if (event === 'pre-tool') {
+    const cmd = input.tool_input?.command;
+    if (typeof cmd === 'string') {
+      const j = judgePush(cmd, { cwd: input.cwd || r });
+      if (j?.deny) out(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: `No push to the default branch and no force push: push a feature branch and open a pull request. ${j.reason || ''}`.trim() } }));
+    }
+    return;
+  }
+  let act;
+  try { act = W.activeWork(r); } catch { return; }
+  if (!act.length) return; // simple work: no state, no overhead
+  if (event === 'session-start') {
+    const text = ['work-kit: active initiative(s) in .work/. Follow the work skill; drive with `wk next`, never mark state by hand.', ...act.map(W.summary)].join('\n');
+    out(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: text } }));
+    return;
+  }
+  if (event === 'stop') {
+    if (process.env.WK_AUTOCONTINUE === '0' || process.env.WK_ROLE) return; // drivers and their helpers stop freely
+    const local = join(W.workDir(r), '.local');
+    const memo = join(local, 'stop.json');
+    let last = {};
+    try { last = JSON.parse(readFileSync(memo, 'utf8')); } catch { /* none */ }
+    for (const w of act) {
+      if (w.auto === false) continue;
+      const n = W.next(w);
+      if (!AGENT_ACTIONS.has(n.action)) continue;
+      const mark = `${w.id}:${n.action}:${n.task || ''}:${(w.log || []).length}`;
+      if (last[w.id] === mark) continue; // nothing changed since the last nudge: let the session stop
+      mkdirSync(local, { recursive: true });
+      writeFileSync(memo, JSON.stringify({ ...last, [w.id]: mark }));
+      out(JSON.stringify({ decision: 'block', reason: `work-kit: ${w.id} is not done. Next: ${n.action}${n.task ? ` ${n.task}` : ''} (${n.reason}). Continue with the work skill, or set "auto": false in .work/${w.id}.json to stop continuing.` }));
+      return;
+    }
+  }
+}
+
+// ---- driver -----------------------------------------------------------------------------------------------------------
+
+const PRESETS = {
+  claude: ['claude', '-p', '--permission-mode', 'acceptEdits'],
+  codex: ['codex', 'exec', '--full-auto', '-'],
+};
+
+function spawnAgent(agent, prompt, env, cwd) {
+  const argv = PRESETS[agent] || (process.platform === 'win32' ? ['cmd', '/c', agent] : ['sh', '-c', agent]);
+  const r = spawnSync(argv[0], argv.slice(1), { cwd, input: prompt, encoding: 'utf8', env: { ...process.env, ...env, WK_DRIVER_PID: String(process.pid) }, maxBuffer: 64 << 20, timeout: Number(process.env.WK_AGENT_TIMEOUT_MS || 60 * 60 * 1000) });
+  const logDir = join(W.workDir(cwd), '.local', 'logs');
+  mkdirSync(logDir, { recursive: true });
+  writeFileSync(join(logDir, `${env.WK_ACTOR}.log`), `${r.stdout || ''}${r.stderr || ''}`);
+  return r.status;
+}
+
+async function run(opt) {
+  const r = root();
+  const agent = opt.agent || process.env.WK_AGENT || 'claude';
+  const w = pick(r, opt);
+  const { code, last } = await drive({ root: r, id: w.id, log: out, runAgent: async (role, prompt, env) => spawnAgent(agent, prompt, env, r) });
+  if (code !== 0) out(W.summary(W.loadWork(r, w.id)));
+  if (code === 3) out(`stopped: ${last.reason}`);
+  return code;
+}
+
+// ---- commands ---------------------------------------------------------------------------------------------------------
+
+async function main(argv) {
+  const [cmd, ...rest] = argv;
+  const { pos, opt } = parse(rest);
+  const r = root();
+  switch (cmd) {
+    case undefined: case 'help': case '--help': case '-h': out(HELP); return 0;
+    case 'new': {
+      if (!pos[0]) fail('wk new <id> --intent "<request>"');
+      if (existsSync(W.workPath(r, pos[0]))) fail(`${pos[0]} exists`);
+      const w = W.newWork({ id: pos[0], intent: opt.intent, tier: opt.tier || 'standard', owner: opt.owner || process.env.WK_OWNER || 'owner', base: W.gitHead(r) });
+      out(W.saveWork(r, w));
+      return 0;
+    }
+    case 'status': {
+      const ws = opt.id ? [pick(r, opt)] : W.activeWork(r);
+      out(ws.length ? ws.map(W.summary).join('\n') : 'no active initiative');
+      return 0;
+    }
+    case 'next': { const w = pick(r, opt); const n = W.next(w); out(opt.json ? JSON.stringify(n) : `${n.action}${n.task ? ` ${n.task}` : ''}: ${n.reason}`); return 0; }
+    case 'validate': {
+      const w = pick(r, opt);
+      const e = W.validate(w);
+      out(e.length ? e.map((x) => `[${x.code}] ${x.msg}`).join('\n') : `${w.id}: valid (${w.requirements.length} requirements, ${w.tasks.length} tasks, every task traced, every must requirement covered)`);
+      return e.length ? 1 : 0;
+    }
+    case 'packet': out(W.packet(pick(r, opt), pos[0])); return 0;
+    case 'start': mutate(r, opt, (w) => W.start(w, pos[0], { by: opt.by || process.env.WK_ACTOR || 'agent' })); out(`${pos[0]}: doing`); return 0;
+    case 'verify': {
+      const v = mutate(r, opt, (w) => W.verify(w, pos[0], { cwd: r, by: opt.by || 'wk' }));
+      out(`${pos[0]}: ${v.ok ? 'pass' : `fail (${v.reason})`} -> ${v.state}${v.evidence.tail && !v.ok ? `\n${v.evidence.tail}` : ''}`);
+      return v.ok ? 0 : 1;
+    }
+    case 'review': mutate(r, opt, (w) => W.review(w, pos[0], { by: opt.by || process.env.WK_ACTOR, pass: !!opt.pass && !opt.fail, note: opt.note || '' })); out(`${pos[0]}: reviewed`); return 0;
+    case 'approve': mutate(r, opt, (w) => W.approve(w, pos[0], { by: opt.by })); out(`${pos[0]}: approved by ${opt.by}`); return 0;
+    case 'decide': mutate(r, opt, (w) => W.decide(w, pos[0], { question: opt.question, choice: opt.choice ?? null, kind: opt.kind, by: opt.by || process.env.WK_ACTOR || 'agent', why: opt.why || '' })); out(`${pos[0]}: recorded`); return 0;
+    case 'cost': mutate(r, opt, (w) => W.addCost(w, { task: opt.task || null, usd: opt.usd ?? null, tokens: opt.tokens ?? null, by: opt.by || 'agent' })); out('cost recorded'); return 0;
+    case 'reconcile': {
+      const rec = mutate(r, opt, (w) => W.reconcile(w, { cwd: r }));
+      out(rec.ok ? 'outcome met: done' : `not done: failing ${rec.failing.join(', ') || '-'}; unfinished ${rec.unfinished.join(', ') || '-'}`);
+      return rec.ok ? 0 : 1;
+    }
+    case 'check': {
+      const ids = W.listWork(r);
+      const problems = [];
+      for (const id of ids) { try { problems.push(...W.integrity(W.loadWork(r, id), { cwd: r, rerun: !!opt.rerun })); } catch (e) { problems.push(`${id}: unreadable (${e.message})`); } }
+      out(problems.length ? problems.join('\n') : `wk check: ${ids.length} initiative(s), state backed by evidence${opt.rerun ? ', checks re-run and passing' : ''}`);
+      return problems.length ? 1 : 0;
+    }
+    case 'abandon': mutate(r, opt, (w) => { w.status = 'abandoned'; (w.log ||= []).push({ at: new Date().toISOString(), event: 'abandoned', note: opt.reason || '' }); }); out('abandoned'); return 0;
+    case 'run': return await run(opt);
+    case 'hook': try { hook(pos[0]); } catch { /* a hook never breaks the session */ } return 0;
+    default: fail(`unknown command ${cmd}\n${HELP}`);
+  }
+  return 0;
+}
+
+main(process.argv.slice(2)).then((c) => { process.exitCode = c ?? 0; }, (e) => fail(e.message));

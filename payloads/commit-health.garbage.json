@@ -1,8 +1,0 @@
-{
-  "hook": "commit-health",
-  "args": [
-    "--hook"
-  ],
-  "expect": "allow",
-  "stdin": "this is not json {"
-}

@@ -1,9 +1,0 @@
-{
-  "hook": "kit-exclude",
-  "args": [],
-  "expect": "allow",
-  "stdin": {
-    "hook_event_name": "SessionStart",
-    "source": "startup"
-  }
-}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iansomintac/work-kit/schemas/work.schema.json",
+  "title": "work-kit initiative (work-kit/work@1)",
+  "description": "Shape only. The rules (traceability, coverage, order, approval, evidence) are enforced by lib/work.mjs validate() and integrity(); every consumer calls those rather than re-implementing them.",
+  "type": "object",
+  "required": ["schema", "id", "intent", "tier", "status", "owner", "asks", "requirements", "tasks"],
+  "properties": {
+    "schema": { "const": "work-kit/work@1" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+    "intent": { "type": "string", "minLength": 1 },
+    "tier": { "enum": ["standard", "complex"] },
+    "status": { "enum": ["active", "done", "abandoned"] },
+    "owner": { "type": "string" },
+    "base": { "type": ["string", "null"] },
+    "auto": { "type": "boolean" },
+    "asks": { "type": "array", "items": { "type": "object", "required": ["id", "text"], "properties": {
+      "id": { "type": "string" }, "text": { "type": "string" },
+      "covered_by": { "type": "array", "items": { "type": "string" } }, "excluded": { "type": "string" } } } },
+    "requirements": { "type": "array", "items": { "$ref": "#/$defs/requirement" } },
+    "approval": { "type": ["object", "null"], "properties": { "by": { "type": "string" }, "at": { "type": "string" }, "hash": { "type": "string" } } },
+    "tasks": { "type": "array", "items": { "$ref": "#/$defs/task" } },
+    "decisions": { "type": "array", "items": { "type": "object", "required": ["id"], "properties": {
+      "id": { "type": "string" }, "question": { "type": "string" }, "kind": { "type": "string" },
+      "choice": {}, "by": { "type": "string" }, "at": { "type": "string" }, "why": { "type": "string" } } } },
+    "human_checks": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string" }, "by": { "type": "string" }, "at": { "type": "string" } } } },
+    "costs": { "type": "array", "items": { "type": "object", "properties": {
+      "at": { "type": "string" }, "task": { "type": ["string", "null"] }, "usd": { "type": ["number", "null"] }, "tokens": { "type": ["number", "null"] }, "by": { "type": "string" } } } },
+    "reconciliations": { "type": "array", "items": { "type": "object", "required": ["at", "ok"], "properties": {
+      "at": { "type": "string" }, "commit": { "type": ["string", "null"] }, "ok": { "type": "boolean" },
+      "failing": { "type": "array", "items": { "type": "string" } }, "unfinished": { "type": "array", "items": { "type": "string" } }, "results": { "type": "array" } } } },
+    "budget": { "type": "object", "properties": { "max_attempts": { "type": "integer", "minimum": 1 }, "max_cost_usd": { "type": ["number", "null"] }, "max_iterations": { "type": "integer", "minimum": 1 } } },
+    "scope": { "type": "object", "properties": { "allow": { "type": "array", "items": { "type": "string" } } } },
+    "authority": { "type": "object", "properties": {
+      "owner_only": { "type": "array", "items": { "type": "string" } }, "delegates": { "type": "array", "items": { "type": "string" } }, "agent_may": { "type": "array", "items": { "type": "string" } } } },
+    "log": { "type": "array", "items": { "type": "object", "required": ["at", "event"] } }
+  },
+  "$defs": {
+    "check": { "type": "object", "properties": { "run": { "type": "string" }, "expect": { "type": "string" }, "accept": { "type": "string" }, "human": { "type": "string" } } },
+    "requirement": { "type": "object", "required": ["id", "text"], "properties": {
+      "id": { "type": "string" }, "must": { "type": "boolean" }, "text": { "type": "string" }, "gap": { "type": "boolean" },
+      "accept": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/check" }, { "required": ["id"] }] } } } },
+    "task": { "type": "object", "required": ["id", "title", "verify"], "properties": {
+      "id": { "type": "string" }, "title": { "type": "string" }, "detail": { "type": "string" },
+      "traces": { "type": "array", "items": { "type": "string" } }, "prereq_for": { "type": "array", "items": { "type": "string" } }, "why": { "type": "string" },
+      "depends": { "type": "array", "items": { "type": "string" } }, "needs": { "type": "array", "items": { "type": "string" } },
+      "files": { "type": "array", "items": { "type": "string" } }, "review": { "type": "boolean" },
+      "verify": { "$ref": "#/$defs/check" },
+      "state": { "enum": ["todo", "doing", "review", "awaiting", "verified", "failed", "parked"] },
+      "attempts": { "type": "integer" }, "builder": { "type": "string" }, "last_failure": { "type": ["string", "null"] },
+      "evidence": { "type": "array" }, "reviews": { "type": "array" } } }
+  }
+}
