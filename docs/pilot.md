@@ -126,7 +126,8 @@ its real cost is unmeasured.
 Measured in stage 2 on Claude: a single launch took 3 to 16 seconds and an estimated $0.03 to $0.07; a managed run
 took 3 or 4 launches, 25 to 39 seconds and an estimated $0.14 to $0.20. Stage 3 is the same 14 runs on Codex with
 an API key, ceiling $10 (`--tool codex --ceiling 10`). Its real cost is unmeasured; if Codex costs what Claude
-did, the whole stage is under $1, and that "if" is unverified. What stage 3 would newly test: Codex's sandbox
+did (an estimated $1.11 for its 14 runs, two of them failed first tries), the whole stage is about $1, and that
+"if" is unverified. What stage 3 would newly test: Codex's sandbox
 (where it may write, that it cannot commit), its sign-in in a clean environment, and cost worked out from token
 counts, since Codex prints no cost.
 
