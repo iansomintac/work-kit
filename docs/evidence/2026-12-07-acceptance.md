@@ -20,13 +20,13 @@ that make no model call). **Measured** = a command run here; **projected** = Cla
 | Prevents false completion | pass | All tasks verified but an acceptance check failing → not done, `next` says `gap`; CI `integrity` rejects hand-marked state, a swapped check and an unreconciled done |
 | Reconciles unfinished goals | pass | `reconcile` re-runs every must acceptance; the gap is closed by a new traced task, then done |
 | No long-running chat is the sole continuation | pass | `next()` is a pure function of the committed file; the loop is restartable; the Stop hook, `wk run`, a new session or the Yunagi service can each continue |
-| The tests can fail | pass | `tools/mutation.mjs`: 79/79 deliberate rule breaks caught (16 at the first acceptance; the rest added with each section below) |
+| The tests can fail | pass | `tools/mutation.mjs`: 85/85 deliberate rule breaks caught (16 at the first acceptance; the rest added with each section below) |
 | Migration from 0.1 | pass | v0.1 setup run into a throwaway home, then `install --claude`: old block replaced in place, the user's own text kept, plugin now 0.2.0, second run changes nothing |
 | Owner accepts | **open** | R12 below: waiting on Ian |
 
-Suite at the end of the day: `node --test test/*.test.mjs` → 95 tests, 95 pass, 0 fail, 0 skipped (39 at the first
+Suite at the end of the day: `node --test test/*.test.mjs` → 96 tests, 96 pass, 0 fail, 0 skipped (39 at the first
 acceptance; the rest added by the hardening, the reconciliation and the owner's review, each section below). Mutation
-run: 79/79. `wk check --rerun` (both initiatives, every check re-run): passes.
+run: 85/85. `wk check --rerun` (both initiatives, every check re-run): passes.
 
 ## Efficiency against v0.1
 
@@ -224,5 +224,6 @@ read-only, where the result file had been put: under Codex no planner or reviewe
 
 Suite: `node --test test/*.test.mjs` → 95 tests, 95 pass, 0 fail, 0 skipped (as root). Mutation run:
 78/78 deliberate breaks caught (79/79 once the pilot's plan sign-in mode was added). The first runs with a real model
-came later the same day, four launches: `docs/evidence/2026-12-07-live-stage1.md`. Everything else in this file is
+came later the same day: four launches (`docs/evidence/2026-12-07-live-stage1.md`), then 23 more, which found and
+fixed three faults in the managed run (`docs/evidence/2026-12-07-live-stage2.md`; 96 tests and 85/85 after them). Everything else in this file is
 scripted.

@@ -9,7 +9,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rea
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as W from '../lib/work.mjs';
-import { drive, EXIT, workerUser, AGENT_PRESETS } from '../lib/driver.mjs';
+import { drive, EXIT, workerUser, AGENT_PRESETS, agentArgv, prompts } from '../lib/driver.mjs';
 import { tempRepo, wk, KIT, WK, sampleDefinition, parallelDefinition, git, BUILD } from './helpers.mjs';
 
 const FIXTURE = `"${process.execPath}" "${join(KIT, 'test', 'fixtures', 'agent.mjs')}"`;
@@ -325,9 +325,11 @@ test('live pilot: no real agent without WK_LIVE=1 and the owner\'s ceiling; ever
   assert.equal(noLimit.status, 2);
   assert.match(noLimit.stderr, /--launches/);
   assert.equal(live(['--tool', 'claude', '--auth', 'plan', '--launches', '4']).status, 2, 'and WK_LIVE=1 still');
-  const { fits } = await import('./live.mjs');
+  const { fits, launched } = await import('./live.mjs');
   assert.equal(fits({ auth: 'plan', launches: 4 }, { launches: 3 }, 1), true);
   assert.equal(fits({ auth: 'plan', launches: 4 }, { launches: 4 }, 1), false, 'the fifth launch does not start');
+  // A managed run's launches are counted from its own log, across restarts: planners and reviewers too, not only builders.
+  assert.equal(launched('[1] fix-plan: 1 plan problem(s)\n[2] review-plan: unreviewed\n[3] start T0: ready\nverify T0: pass -> verified\n[pilot] driver killed\n[1] review T0: wants review\n[2] reconcile: every task verified\n[3] approve-requirements: x\n[4] ask-owner: D1\n[5] stop: parked\n[6] done: reconciled'), 4);
   assert.equal(fits({ auth: 'key', ceiling: 2 }, { usd: 1.5 }, 0.5), true);
   assert.equal(fits({ auth: 'key', ceiling: 2 }, { usd: 1.75 }, 0.5), false);
   assert.ok(command('claude', { cap: 0.5, arm: 'A', turns: 30 }).join(' ').includes('--max-turns 30'));
@@ -482,6 +484,29 @@ test('already met is only said of committed work: uncommitted work goes to a bui
   assert.equal(spawnSync('git', ['status', '--porcelain'], { cwd: dir, encoding: 'utf8' }).stdout.trim(), ''); // the branch holds the work the state describes
 });
 
+test('a builder that may not commit (a headless Claude without allow rules, Codex in its sandbox): the loop commits its work', () => {
+  const dir = sample();
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'plan');
+  const r = wk(dir, ['run', '--agent', FIXTURE], { env: { FIXTURE_NO_COMMIT: '1' } });
+  assert.equal(r.code, EXIT.done, r.out + r.err);
+  const sh = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8' }).stdout.trim();
+  assert.equal(sh('status', '--porcelain'), '', 'the branch holds the work the state describes');
+  assert.match(sh('log', '--format=%s'), /^T0: work the builder left uncommitted$/m);
+  // Seen live (2026-12-07): a builder whose shell command was refused took the edit inside it for done. It is told
+  // what it can count on: its file tools, and the driver for the commit.
+  const told = prompts.builder(W.loadWork(dir, 'greet'), 'T0');
+  assert.match(told, /file-editing tools/);
+  assert.match(told, /refused command has done nothing/);
+  assert.match(told, /the driver commits/);
+  // Loose files that were there before the builder started are somebody else's: they are not swept into a commit.
+  const mixed = sample();
+  git(mixed, 'add', '-A'); git(mixed, 'commit', '-q', '-m', 'plan');
+  writeFileSync(join(mixed, 'notes.txt'), 'the owner was in the middle of this\n');
+  assert.equal(wk(mixed, ['run', '--agent', FIXTURE], { env: { FIXTURE_NO_COMMIT: '1' } }).code, EXIT.done);
+  assert.match(spawnSync('git', ['status', '--porcelain'], { cwd: mixed, encoding: 'utf8' }).stdout, /^\?\? notes\.txt$/m);
+  assert.doesNotMatch(spawnSync('git', ['log', '--format=%s'], { cwd: mixed, encoding: 'utf8' }).stdout, /left uncommitted/);
+});
+
 test('an agent that fails without changing anything is not the task\'s failure: the run waits, tries again, then stops and parks nothing', () => {
   const dir = sample();
   git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'plan');
@@ -613,8 +638,18 @@ test('agents hand results to the controller: a result that is a link, or not the
   writeFileSync(secret, JSON.stringify({ requirements: [{ id: 'R1', text: 'from a file the agent only pointed at', accept: [{ id: 'R1.a', run: 'true' }] }] }));
   const logs = [];
   const outs = [];
-  const r = await drive({ root: dir, id: 'greet', log: (l) => logs.push(l), runAgent: async (role, prompt, env) => { outs.push(env.WK_OUT); symlinkSync(secret, env.WK_OUT); } });
+  const told = [];
+  const r = await drive({ root: dir, id: 'greet', log: (l) => logs.push(l), runAgent: async (role, prompt, env) => { outs.push(env.WK_OUT); told.push(prompt.includes(env.WK_OUT)); symlinkSync(secret, env.WK_OUT); } });
   assert.equal(r.code, EXIT.stopped);
+  // Seen live (2026-12-07): a headless Claude planner may not run the shell command that would read WK_OUT, and may
+  // not write outside its folders. So the prompt itself names the file, and Claude is given the file's folder.
+  assert.ok(told.length && told.every(Boolean), 'the prompt names the result file');
+  const argv = agentArgv('claude', { WK_OUT: '/tmp/wk-out-x/result.json', WK_BUDGET_USD: '1.50' });
+  assert.equal(argv[argv.indexOf('--add-dir') + 1], '/tmp/wk-out-x');
+  assert.equal(argv[argv.indexOf('--max-budget-usd') + 1], '1.50');
+  assert.ok(!agentArgv('claude', {}).includes('--add-dir'), 'a builder has no result file');
+  assert.deepEqual(agentArgv('codex', { WK_OUT: '/tmp/wk-out-x/result.json' }), AGENT_PRESETS.codex.argv);
+  assert.equal(agentArgv('my-agent --flag', {}), null, 'not a preset');
   assert.equal(W.loadWork(dir, 'greet').requirements.length, 0);
   assert.ok(logs.some((l) => /the planner left no plan/.test(l)), logs.join('\n'));
   // Where a sandboxed agent can write: not the checkout's .git, which Codex's workspace-write makes read-only.

@@ -38,7 +38,7 @@ Node built-ins only; no dependencies; Node 20 or newer.
 | Skills | `skills/*/SKILL.md`, one plugin root | plugin install | plugin install (Codex reads `.claude-plugin/marketplace.json`) |
 | Helper roles | `agents/*.md` | plugin agents | generated `~/.codex/agents/*.toml` |
 | Hooks | `wk hook <event>`, same input/output JSON | plugin `hooks/hooks.json` | `~/.codex/hooks.json` (Codex runs plugin hooks only in its desktop app; CLI hooks need the user's trust) |
-| Headless agent | `wk run` / `drive()` | preset `claude -p --permission-mode acceptEdits --output-format json` (+ `--max-budget-usd` when a budget is set) | preset `codex exec --sandbox workspace-write -` |
+| Headless agent | `wk run` / `drive()` | preset `claude -p --permission-mode acceptEdits --output-format json` (+ `--max-budget-usd` when a budget is set, `--add-dir <folder of the result file>` for a planner or reviewer) | preset `codex exec --sandbox workspace-write -` |
 | CI gate | `wk check --rerun` | - | - |
 
 ## Execution contract
@@ -138,6 +138,11 @@ Three ways, one state file, no memory outside it:
   takes only what that role may say (`propose()` takes well-formed definition entries and nothing else; a verdict
   is a verdict), and records it. The file is under `/tmp`, not in the checkout: Codex's `workspace-write` sandbox
   counts `/tmp` as workspace and makes `.git` read-only (https://learn.chatgpt.com/docs/agent-approvals-security).
+  The prompt ends with the file's path, and the Claude preset is given its folder (`--add-dir`): a headless Claude
+  may neither run the shell command that would read `WK_OUT` nor write outside its folders (seen live, stage 2).
+  A builder need not commit: neither tool's unattended mode lets it by default (Claude refuses `git commit`
+  without an allow rule, Codex's sandbox makes `.git` read-only), so the loop commits what a builder left before
+  it runs the check, unless loose files were in the checkout before the builder started.
 
 Restartable is not automatic. `wk run` is restartable: any kill loses nothing. It becomes automatic when something
 runs it again, and the simplest supported thing is a timer on one host, because a second `wk run` is harmless:
@@ -219,14 +224,17 @@ returns `ask-owner` once nothing else can run. `budget.max_attempts`, `max_cost_
   process is never signalled), and the old agent can still be at work beside the new one.
 - Lock takeover: two processes that both find the same dead owner can, in a narrow window, each move the other's
   fresh lock aside. A reviewer's 150 multi-process rounds did not hit it; it is not ruled out.
-- Not run against a live model yet: the two presets, the environment allowlist with real credentials, and the
-  separate worker user. `test/live.mjs` is the pilot harness and `docs/pilot.md` the proposal; its graders are proven
-  without a model, and it spends, so it waits for the owner. Windows names are in the allowlist but untested, and
-  stopping an agent a dead driver left behind is not done on Windows.
+- Run against a live model: the Claude preset only (pilot stages 1 and 2, `docs/evidence/2026-12-07-live-stage2.md`:
+  every case passing after three faults it found were fixed). Not yet: the Codex preset (stage 3, the owner's to
+  approve), a complex-tier run with a real plan reviewer, reviewer or decision, the environment allowlist with
+  real API keys, and the separate worker user. Windows names are in the allowlist but untested, and stopping an
+  agent a dead driver left behind is not done on Windows.
 - The Claude preset starts agents with `--permission-mode acceptEdits`, which approves edits only: "other shell
   commands and network requests still need an `--allowedTools` entry or a `permissions.allow` rule"
-  (https://code.claude.com/docs/en/headless). A builder in a project without such rules cannot run the tests itself;
-  the loop still runs the check. Whether that costs attempts is for the pilot to measure, not assumed.
+  (https://code.claude.com/docs/en/headless). A builder in a project without such rules cannot run the tests itself
+  or commit (seen in every managed run of stage 2); the loop runs the check and makes the commit. It cost one case
+  two attempts, when a builder took a refused command for done; the builder's prompt now says what it can count on.
+  A project that wants its builders to test adds its test command to `permissions.allow` in `.claude/settings.json`.
 - `wk run` resumes from the file after any kill, but nothing starts it again by itself: a timer, the Yunagi Hours
   service or a cloud routine must (see Continuation). The in-session Stop hook lasts only as long as its session.
 - How a real agent ends at a usage limit (a non-zero exit, or `is_error` in its JSON) is assumed, not yet observed.

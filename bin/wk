@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as W from '../lib/work.mjs';
 import { judgePush } from '../lib/push-rules.mjs';
-import { drive, workerUser, handOver, AGENT_PRESETS } from '../lib/driver.mjs';
+import { drive, workerUser, handOver, AGENT_PRESETS, agentArgv } from '../lib/driver.mjs';
 
 const HELP = `wk: work-kit (schema ${W.SCHEMA})
 
@@ -167,8 +167,7 @@ function reapAgents(root, id) {
 
 function spawnAgent(agent, prompt, env, { cwd, root, base, user }) {
   const preset = PRESETS[agent];
-  const argv = preset ? [...preset.argv] : (process.platform === 'win32' ? ['cmd', '/c', agent] : ['sh', '-c', agent]);
-  if (agent === 'claude' && env.WK_BUDGET_USD) argv.push('--max-budget-usd', env.WK_BUDGET_USD);
+  const argv = agentArgv(agent, env) || (process.platform === 'win32' ? ['cmd', '/c', agent] : ['sh', '-c', agent]);
   return new Promise((done, fail) => {
     // Its own process group (not on Windows), so the time limit and Ctrl-C reach whatever the agent started too.
     const child = spawn(argv[0], argv.slice(1), { cwd, env: { ...base, ...env, WK_DRIVER_PID: String(process.pid) }, stdio: ['pipe', 'pipe', 'pipe'], detached: process.platform !== 'win32', ...(user || {}) });

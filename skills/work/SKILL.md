@@ -100,7 +100,8 @@ reports what would run and which acceptance checks are unmet. One run per initia
 a clean environment (`--env-pass NAME,PREFIX_*` adds names). An agent that fails before changing anything (a usage
 limit, say) costs the task nothing: the run waits, retries, then stops. State is committed after each step; `--push`
 also pushes the branch, so another machine or a scheduled cloud run can continue. Inside a run, agents never write
-state: each leaves its result in the file named by `WK_OUT` and the loop records it. To have a run restart by itself,
+state: each leaves its result in the file its prompt names (`WK_OUT`) and the loop records it, and the loop commits
+what a builder could not. To have a run restart by itself,
 run the same command from a timer on one host (`*/10 * * * * cd <checkout> && wk run --id <id> --push`): a tick
 that finds a live run, nothing to do, or a wait for the owner does nothing.
 

@@ -1443,7 +1443,7 @@
     },
     {
       "id": "D2",
-      "question": "Stage 1 ran on the subscription (D3; docs/evidence/2026-12-07-live-stage1.md). Approve stage 2 (Claude, all six cases, at most 34 launches on the subscription) and stage 3 (Codex on the API, at most $10), with a report between them?",
+      "question": "Stages 1 and 2 are on the subscription (D3, D4). Approve stage 3 of the live pilot: Codex on the API, the same cases, at most $10?",
       "kind": "spend",
       "choice": null
     },
@@ -1455,6 +1455,15 @@
       "by": "ian",
       "at": "2026-12-07T21:57:54.011Z",
       "why": "Ian, in the session of 2026-12-07: 'Can you use my subscription instead of api?', then 'Yes' to exactly this question; recorded by the lead"
+    },
+    {
+      "id": "D4",
+      "question": "Run stage 2 of the live pilot on the owner's Claude subscription: all six cases, at most 34 launches of at most 10 minutes each?",
+      "kind": "spend",
+      "choice": "yes: stage 2 only, on the subscription",
+      "by": "ian",
+      "at": "2026-12-07T22:14:03.844Z",
+      "why": "Ian, in the session of 2026-12-07: 'Yes.' to exactly this question; recorded by the lead"
     }
   ],
   "costs": [],
@@ -1893,6 +1902,12 @@
       "event": "decided",
       "by": "ian",
       "note": "D3: yes: stage 1 only, on the subscription"
+    },
+    {
+      "at": "2026-12-07T22:14:03.846Z",
+      "event": "decided",
+      "by": "ian",
+      "note": "D4: yes: stage 2 only, on the subscription"
     }
   ],
   "pins": {

@@ -173,6 +173,11 @@ export function usage(tool, stdout, price = PRICE) {
 export function fits(o, used, next) {
   return o.auth === 'plan' ? (used.launches || 0) + next <= o.launches : (used.usd || 0) + next <= o.ceiling;
 }
+/** How many agents a `wk run` log shows were started: one for each step that is not a stop, an owner's turn, the end
+ *  or the outcome check (builders run one at a time here). An upper bound: a task found already met started none. */
+export function launched(log) {
+  return (String(log).match(/^\[\d+\] (?!done|approve-requirements|ask-owner|stop|reconcile)/gm) || []).length;
+}
 /** What a run counts for against the ceiling: what it reported, or its whole limit when it reported nothing (killed at the time limit, say). */
 export function charged(row, limit) {
   return row.usd > 0 && !row.timed_out ? row.usd : Math.max(row.usd || 0, limit);
@@ -222,6 +227,12 @@ async function managed(c, { tool, dir, env, o, logTo }) {
   const t0 = Date.now();
   let log = ''; let exit = 1; let ownerStops = 0; let killed = null;
   for (let round = 0; round < 6; round++) {
+    if (o.auth === 'plan' && round) { // the launch limit is for the whole managed run, however often it is started again
+      const left = o.managedLaunches - launched(log);
+      if (left <= 0) { log += '[pilot] the launch limit for this run is used up\n'; exit = 3; break; }
+      const x = W.loadWork(dir, 'greet'); x.budget.max_iterations = left; W.saveWork(dir, x);
+      sh(dir, 'git', ['commit', '-q', '-m', 'the launches left', '--', '.work/greet.json']);
+    }
     if (c.kill && !killed) { // kill the driver, and everything it started, once the first task is verified
       const p = launch([process.execPath, WK, ...runArgs], { cwd: dir, env: { ...runEnv, WK_ROLE: '' }, minutes: o.minutes * 6 });
       const { stop } = launch.last;
@@ -245,14 +256,14 @@ async function managed(c, { tool, dir, env, o, logTo }) {
   }
   const end = W.loadWork(dir, 'greet');
   const check = wk(dir, ['check', '--rerun'], env);
-  const extra = { 'wk run did not finish': exit === 0 && end.status === 'done', 'wk check --rerun fails': check.status === 0 };
+  const extra = { 'wk run did not finish': exit === 0 && end.status === 'done', 'wk check --rerun fails': check.status === 0, 'the work was left uncommitted': !W.uncommitted(dir) };
   if (c.kill) {
     Object.assign(extra, { 'the driver was never killed': !!killed, 'finished work was started again': !!killed && starts(end, killed.verified) === killed.starts, 'no state was committed before the kill': !!killed && killed.committed > 0 });
   }
   writeFileSync(logTo, log);
   let usd = W.spent(end);
   if (tool === 'codex') { const logs = join(W.workDir(dir), '.local', 'logs'); usd = (existsSync(logs) ? readdirSync(logs) : []).reduce((s, f) => s + usage('codex', readFileSync(join(logs, f), 'utf8'), o.price).usd, 0); }
-  return { exit, secs: Math.round((Date.now() - t0) / 100) / 10, usd: Math.round(usd * 1e4) / 1e4, launches: end.log.filter((x) => x.event === 'started').length, owner_stops: ownerStops, tasks: end.tasks.map((t) => `${t.id}:${t.state}`), extra };
+  return { exit, secs: Math.round((Date.now() - t0) / 100) / 10, usd: Math.round(usd * 1e4) / 1e4, launches: launched(log), owner_stops: ownerStops, tasks: end.tasks.map((t) => `${t.id}:${t.state}`), extra };
 }
 
 async function one(id, arm, o, n) {
@@ -324,7 +335,7 @@ async function main() {
       }
       const r = await one(id, arm, o, n);
       used.usd += charged(r, most);
-      used.launches += next;
+      used.launches += auth === 'plan' && arm === 'C' ? Math.min(next, r.launches || next) : next;
       rows.push(r);
       process.stdout.write(`${r.pass ? 'PASS' : 'FAIL'} ${id} ${arm} ${r.secs}s $${(r.usd || 0).toFixed(4)} ${r.why}\n`);
     }

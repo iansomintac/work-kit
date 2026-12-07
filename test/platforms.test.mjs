@@ -67,7 +67,7 @@ test('the unattended presets use flags the installed tools accept', { skip: !(ha
   const home = tmpHome();
   for (const [name, p] of Object.entries(AGENT_PRESETS)) {
     const args = p.argv.slice(1).filter((a) => a !== '-');
-    const r = run(p.argv[0], [...args, ...(name === 'claude' ? ['--max-budget-usd', '1'] : []), '--help'], home);
+    const r = run(p.argv[0], [...args, ...(name === 'claude' ? ['--max-budget-usd', '1', '--add-dir', home] : []), '--help'], home);
     assert.equal(r.status, 0, `${name}: ${p.argv.join(' ')}\n${r.stderr.slice(-300)}`);
   }
 });

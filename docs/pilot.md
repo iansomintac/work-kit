@@ -1,7 +1,9 @@
 # Live pilot: proposal for the owner's approval
 
-Stage 1 has been run (2026-12-07, on the owner's subscription sign-in by his decision): four launches, four passes,
-`docs/evidence/2026-12-07-live-stage1.md`. Stages 2 and 3 have not, and wait for the owner. As first proposed:
+Stages 1 and 2 have been run (2026-12-07, on the owner's subscription sign-in by his decisions): stage 1, four
+launches, four passes, `docs/evidence/2026-12-07-live-stage1.md`; stage 2, 23 launches, every case and arm passing
+after three faults it found were fixed, `docs/evidence/2026-12-07-live-stage2.md`. Stage 3 (Codex) has not been
+run and waits for the owner. As first proposed:
 nothing here has been run against a model. `test/live.mjs` is the harness; its graders are proven without one
 (`node test/live.mjs <dir> --tool dry`: 18 of 18 checks, in the test suite as "live pilot"). A real tool is refused
 unless `WK_LIVE=1` and `--ceiling <usd>` are both given.
@@ -118,6 +120,15 @@ under a tenth of its $0.50 cap. On the subscription, stage 2 is 10 single launch
 12 launches each: at most 34 launches (`--auth plan --launches 34`). How many launches a managed run really takes
 with a real planner is not measured yet; that is what stage 2 is for. Stage 3 (Codex, API) keeps its $10 ceiling;
 its real cost is unmeasured.
+
+## After stage 2: what stage 3 would take
+
+Measured in stage 2 on Claude: a single launch took 3 to 16 seconds and an estimated $0.03 to $0.07; a managed run
+took 3 or 4 launches, 25 to 39 seconds and an estimated $0.14 to $0.20. Stage 3 is the same 14 runs on Codex with
+an API key, ceiling $10 (`--tool codex --ceiling 10`). Its real cost is unmeasured; if Codex costs what Claude
+did, the whole stage is under $1, and that "if" is unverified. What stage 3 would newly test: Codex's sandbox
+(where it may write, that it cannot commit), its sign-in in a clean environment, and cost worked out from token
+counts, since Codex prints no cost.
 
 ## Budget for approval
 
