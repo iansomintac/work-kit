@@ -125,3 +125,13 @@ test('the pre-tool hook refuses a force push and a push to the default branch, i
   assert.equal(ask('git push -u origin claude/feature'), '');
   assert.equal(ask('ls'), '');
 });
+
+test('a builder inside wk run cannot verify, review or approve its own work', () => {
+  const dir = tempRepo();
+  wk(dir, ['new', 'greet', '--intent', 'x']); W.saveWork(dir, sampleDefinition(W.loadWork(dir, 'greet')));
+  wk(dir, ['start', 'T0']);
+  const r = wk(dir, ['verify', 'T0'], { env: { WK_ROLE: 'builder' } });
+  assert.notEqual(r.code, 0);
+  assert.match(r.err, /the driver verifies/);
+  assert.equal(W.loadWork(dir, 'greet').tasks[0].attempts ?? 0, 0);
+});

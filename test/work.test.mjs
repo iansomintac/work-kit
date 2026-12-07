@@ -248,3 +248,40 @@ test('status lists every open owner decision, needed by a task or not', () => {
   assert.match(s, /owner decision D1 \(merge-default-branch\): merge to main\?/);
   assert.doesNotMatch(s, /D2/);
 });
+
+test('a reversible decision a task needs is the agent\'s to make, not a stop for the owner', () => {
+  const w = fresh();
+  W.decide(w, 'D1', { question: 'which date format?', kind: 'reversible' });
+  w.tasks[0].needs = ['D1'];
+  const n = W.next(w);
+  assert.equal(n.action, 'decide');
+  assert.deepEqual(n.decisions, ['D1']);
+  W.decide(w, 'D1', { choice: 'ISO 8601', by: 'agent' });
+  assert.equal(W.next(w).task, 'T0');
+});
+
+test('checks are pinned once work starts: weakening one blocks done and fails CI until the owner re-pins', () => {
+  const dir = tempRepo();
+  const w = fresh();
+  for (const id of ['T0', 'T1']) { W.start(w, id); BUILD[id](dir); W.verify(w, id, { cwd: dir }); }
+  W.start(w, 'T2');
+  w.requirements[1].accept[0].run = 'true'; // R2.a weakened mid-flight, README never written
+  w.tasks[2].verify = { run: 'true' };
+  W.verify(w, 'T2', { cwd: dir });
+  assert.throws(() => W.reconcile(w, { cwd: dir }), /changed after work started/);
+  const p = W.integrity(w, { cwd: dir }).join('\n');
+  assert.match(p, /acceptance R2.a changed after work started/);
+  assert.match(p, /T2: its check changed after it started/);
+  assert.throws(() => W.approve(w, 'checks', { by: 'agent' }), /only the owner/);
+  W.approve(w, 'checks', { by: 'ian' });
+  assert.deepEqual(W.integrity(w, { cwd: dir }), []);
+});
+
+test('a verified task can be verified again to refresh its evidence', () => {
+  const dir = tempRepo();
+  const w = fresh();
+  W.start(w, 'T0'); BUILD.T0(dir); W.verify(w, 'T0', { cwd: dir });
+  assert.equal(W.verify(w, 'T0', { cwd: dir }).ok, true);
+  assert.equal(w.tasks[0].evidence.length, 2);
+  assert.throws(() => W.verify(w, 'T1', { cwd: dir }), /start it first/);
+});

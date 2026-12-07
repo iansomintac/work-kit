@@ -68,7 +68,7 @@ function mutate(r, opt, fn) {
 
 function readStdin() { try { return JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch { return {}; } }
 
-const AGENT_ACTIONS = new Set(['start', 'resume', 'review', 'reconcile', 'gap', 'fix-plan']);
+const AGENT_ACTIONS = new Set(['start', 'resume', 'review', 'reconcile', 'gap', 'fix-plan', 'decide']);
 
 function hook(event) {
   const input = readStdin();
@@ -137,8 +137,11 @@ async function run(opt) {
 
 // ---- commands ---------------------------------------------------------------------------------------------------------
 
+const BUILDER_REFUSED = new Set(['verify', 'review', 'approve', 'reconcile', 'reopen', 'start']);
+
 async function main(argv) {
   const [cmd, ...rest] = argv;
+  if (process.env.WK_ROLE === 'builder' && BUILDER_REFUSED.has(cmd)) fail(`a builder does not ${cmd}: the driver verifies and records state`);
   const { pos, opt } = parse(rest);
   const r = root();
   switch (cmd) {

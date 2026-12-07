@@ -22,8 +22,9 @@
 1. `node <work-kit>/install/install.mjs --project . --ci` adds the method block to `AGENTS.md`, makes an existing
    `CLAUDE.md` import it, and adds `.github/workflows/work-check.yml` (set `WORK_KIT_REPO`/`WORK_KIT_REF` variables
    and, for a private kit, a `WORK_KIT_TOKEN` secret). Review and commit the diff yourself.
-2. Make `work-check` a required status check in branch protection. That, not a hook, is what stops false completion
-   from merging.
+2. Make `work-check` a required status check in branch protection, and add `/.work/ @<owner>` to
+   `.github/CODEOWNERS` with code-owner review required. The first stops state that evidence does not back; the
+   second makes any change to requirements, checks or pins visible to the owner. Neither is a hook.
 3. Nothing else is needed until a request is bigger than one change; then `wk new`.
 
 ## Yunagi Hours

@@ -67,6 +67,7 @@ Loop on `wk next`:
 | next | do |
 |---|---|
 | `start T` / `resume T` | `wk start T`, build (test first for code), commit, then `wk verify T` |
+| `decide D` | a decision a task needs that you may make: choose, `wk decide D --choice ... --why ...`, continue |
 | `review T` | a different agent reads the change and runs `wk review T --pass/--fail --by <name>` |
 | `reconcile` | `wk reconcile`: re-runs every must acceptance check; done only if all pass |
 | `gap` | the task list finished but the outcome did not: add traced tasks for the failing acceptance |
@@ -75,7 +76,8 @@ Loop on `wk next`:
 | `stop` | parked (two failed attempts), budget or stuck: report what and why |
 | `done` | report the reconciliation evidence |
 
-`wk verify` runs the check itself and records commit, exit code and output hash. A failure counts an attempt; the
+`wk verify` runs the check itself and records commit, exit code and output hash. Once work starts, the checks are
+pinned: weakening one later (say, to `true`) blocks `reconcile` and fails CI until the owner runs `wk approve checks`. A failure counts an attempt; the
 second parks the task and blocks its dependants, while independent tasks continue. On a retry the packet carries
 `PREVIOUS ATTEMPT FAILED: <reason>`: change approach. A parked task gets one debugging round
 (`systematic-debugging`) by a fresh agent; if it finds and fixes the cause, `wk reopen <task> --why "<cause>"` restarts

@@ -248,7 +248,7 @@
       "accept": [
         {
           "id": "R11.a",
-          "run": "node tools/mutation.mjs 2>&1 | grep -q '14/14 mutations caught'"
+          "run": "node tools/mutation.mjs 2>&1 | grep -q '16/16 mutations caught'"
         }
       ],
       "gap": true
@@ -268,8 +268,8 @@
   ],
   "approval": {
     "by": "agent",
-    "at": "2026-12-07T08:38:53.077Z",
-    "hash": "b9c346746a4364ff0d0f5a256e02cf8a0a3bad73e477e0751778f10bfe5072cc"
+    "at": "2026-12-07T08:47:50.757Z",
+    "hash": "8d3e9e2c84d695ba3f23d8a3b2e72e815a25ea91aa1b5fff81a0cbe05a347236"
   },
   "tasks": [
     {
@@ -643,7 +643,18 @@
           "at": "2026-12-07T08:34:44.541Z",
           "by": "wk",
           "commit": "c2936e80b323c42424394006127d17b683589a5a",
-          "check": "node tools/mutation.mjs 2>&1 | grep -q '14/14 mutations caught'",
+          "check": "node tools/mutation.mjs 2>&1 | grep -q '16/16 mutations caught'",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        },
+        {
+          "at": "2026-12-07T08:47:50.828Z",
+          "by": "wk",
+          "commit": "f6d874f2701f6d5fbba32bcfc380453751c6f42b",
+          "check": "node tools/mutation.mjs 2>&1 | grep -q '16/16 mutations caught'",
           "ok": true,
           "exit": 0,
           "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -906,6 +917,18 @@
       "at": "2026-12-07T08:38:53.504Z",
       "event": "awaiting",
       "task": "T12",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:47:50.758Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T08:49:37.068Z",
+      "event": "verified",
+      "task": "T11",
       "by": "wk"
     }
   ]

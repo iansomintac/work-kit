@@ -18,6 +18,8 @@ const MUTANTS = {
   'owner-only decisions open to agents': ['if (ownerOnly && !isOwner(work, by)) throw', 'if (false) throw'],
   'builder may review itself': ['if (!by || by === t.builder) throw', 'if (!by) throw'],
   'reopen without limit': ['if (Number(t.reopened || 0) >= 1 && !isOwner(work, by)) throw', 'if (false) throw'],
+  'weakened checks accepted': ['if (pinned.length) throw new Error(pinned[0]);', ''],
+  'reversible decisions stall on the owner': ['(ownerKinds.includes(d.kind) ? waitingOwner : agentDecides)', 'waitingOwner'],
   'budget ignored': ['if (b.max_cost_usd != null && spent(work) >= b.max_cost_usd) return', 'if (false) return'],
 };
 const original = readFileSync(FILE, 'utf8');

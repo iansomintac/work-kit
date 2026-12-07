@@ -20,11 +20,11 @@ that make no model call). **Measured** = a command run here; **projected** = Cla
 | Prevents false completion | pass | All tasks verified but an acceptance check failing → not done, `next` says `gap`; CI `integrity` rejects hand-marked state, a swapped check and an unreconciled done |
 | Reconciles unfinished goals | pass | `reconcile` re-runs every must acceptance; the gap is closed by a new traced task, then done |
 | No long-running chat is the sole continuation | pass | `next()` is a pure function of the committed file; the loop is restartable; the Stop hook, `wk run`, a new session or the Yunagi service can each continue |
-| The tests can fail | pass | `tools/mutation.mjs`: 14/14 deliberate rule breaks caught by at least one test |
+| The tests can fail | pass | `tools/mutation.mjs`: 16/16 deliberate rule breaks caught by at least one test |
 | Migration from 0.1 | pass | v0.1 setup run into a throwaway home, then `install --claude`: old block replaced in place, the user's own text kept, plugin now 0.2.0, second run changes nothing |
 | Owner accepts | **open** | R12 below: waiting on Ian |
 
-Suite: `node --test test/*.test.mjs` → 35 tests, 35 pass, 0 fail, 0 skipped, 12 s. Mutation run: 84 s.
+Suite: `node --test test/*.test.mjs` → 39 tests, 39 pass, 0 fail, 0 skipped. Mutation run: about 90 s.
 
 ## Efficiency against v0.1
 
@@ -45,6 +45,24 @@ Suite: `node --test test/*.test.mjs` → 35 tests, 35 pass, 0 fail, 0 skipped, 1
 Not measured: tokens and dollars of real sessions on either tool, before or after. That needs live runs (decision D2
 below); the projected figures are Claude Code's estimates of instruction size, not of a whole session.
 
+## Independent review
+
+A fresh reviewer that did not build the code read `lib/work.mjs`, `lib/driver.mjs`, `bin/wk` and
+`install/install.mjs` and reproduced three problems. Each was fixed test-first, and two of them now have a mutation
+in `tools/mutation.mjs` too:
+
+1. A task waiting on a *reversible* decision stopped the run as if only the owner could answer. Now `next()` returns
+   `decide` for decisions the agent may make, and `ask-owner` only for owner-only kinds.
+2. Weakening an acceptance or task check after work started (for example to `true`) let `reconcile` and
+   `wk check --rerun` pass. Checks are now pinned when work starts. A changed pinned check blocks `reconcile` and fails
+   CI until the owner re-pins with `wk approve checks`. Tampering with the pins themselves is the remaining gap, so
+   `migration.md` adds CODEOWNERS on `.work/`.
+3. A builder inside `wk run` could run `wk verify` itself, which used up two attempts in one step. Builders are now
+   refused `verify`, `review`, `approve`, `reconcile`, `reopen` and `start`.
+
+It found no endless-loop path in the Stop hook or the driver, no task starting ahead of its dependencies, and no
+installer path that loses text outside the marked block.
+
 ## This initiative, run through work-kit itself
 
 `.work/universal-standard.json` in this repository tracks this work as a complex initiative: 13 asks (12 deliverables
@@ -53,8 +71,9 @@ the owner's look, and 12 traced tasks. What happened:
 
 - The first `wk validate` failed: R12 (owner acceptance) had no task. Added T12; valid.
 - The requirements were approved under a recorded delegation (decision D0, `authority.agent_may`) because they
-  transcribe the owner's written list; R12 keeps final acceptance with the owner. Later editing R11's check (13 → 14
-  mutations) voided that approval automatically, and it was re-approved, logged.
+  transcribe the owner's written list; R12 keeps final acceptance with the owner. Twice, editing R11's check (13 → 14 → 16
+  mutations) voided that approval automatically. Each time it was re-approved and logged, and T11 was verified again
+  against the new check. These tasks started before pinning existed, so their checks are not pinned.
 - T1-T9 and T11 verified by their own acceptance commands. T10 (this file) was started by a loop before the file
   existed, failed twice and parked, blocking T12: the two-strike rule working on its author. That exposed a missing
   operation, a sanctioned way to restart a parked task once its cause is fixed; `wk reopen` was added test-first (one

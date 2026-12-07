@@ -8,7 +8,7 @@ export interface Evidence { at: string; by: string; commit: string | null; check
 export interface Task {
   id: string; title: string; detail?: string; traces?: string[]; prereq_for?: string[]; why?: string; depends?: string[];
   needs?: string[]; files?: string[]; review?: boolean; verify: Check; state?: TaskState; attempts?: number;
-  builder?: string; last_failure?: string | null; evidence?: Evidence[]; reviews?: { at: string; by: string; pass: boolean; note: string }[];
+  builder?: string; pin?: string; reopened?: number; last_failure?: string | null; evidence?: Evidence[]; reviews?: { at: string; by: string; pass: boolean; note: string }[];
 }
 export interface Work {
   schema: 'work-kit/work@1'; id: string; intent: string; tier: 'standard' | 'complex'; status: 'active' | 'done' | 'abandoned';
@@ -22,6 +22,8 @@ export interface Work {
   budget: { max_attempts: number; max_cost_usd: number | null; max_iterations: number };
   scope: { allow: string[] }; authority: { owner_only: string[]; delegates?: string[]; agent_may?: string[] };
   log: { at: string; event: string; task?: string; by?: string; note?: string }[];
+  /** acceptance id -> hash of its check, fixed when work starts; Task.pin does the same per task */
+  pins?: Record<string, string>;
 }
 export type NextAction =
   | { action: 'start' | 'resume' | 'review'; task: string; reason: string }
@@ -29,6 +31,7 @@ export type NextAction =
   | { action: 'gap'; reason: string; failing: string[] }
   | { action: 'fix-plan'; reason: string; errors: { code: string; msg: string }[] }
   | { action: 'approve-requirements'; reason: string; owner_only: boolean }
+  | { action: 'decide'; reason: string; decisions: string[] }
   | { action: 'ask-owner'; reason: string; decisions: string[]; tasks: string[]; acceptance?: string[] }
   | { action: 'stop'; reason: string; tasks?: string[]; failing?: string[] };
 export type Role = 'builder' | 'reviewer' | 'planner';

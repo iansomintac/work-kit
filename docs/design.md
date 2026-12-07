@@ -71,21 +71,23 @@ todo --start--> doing --verify ok--> verified            (review: true  -> revie
 
 `start` refuses: plan problems, unverified dependencies, unanswered decisions the task needs, unapproved complex work.
 `next()` is a pure function of the file and returns one of: `fix-plan`, `approve-requirements`, `resume` (a task left
-`doing`: recovery first), `review`, `start`, `ask-owner`, `stop` (parked with blocked dependants, budget, stuck),
+`doing`: recovery first), `review`, `start`, `decide` (a decision a task needs that the agent may make), `ask-owner`, `stop` (parked with blocked dependants, budget, stuck),
 `reconcile`, `gap`, `done`.
 
 ## Verification contract
 
 1. Evidence comes from running the check, here: `verify()` records commit, exit code, output hash, the last lines and
    the exact command. Nothing an agent writes changes a task to verified.
-2. A check passes when it exits 0 and, if `expect` is set, its output matches. A change outside `scope.allow` fails
+2. Checks are pinned when work starts (`pins` per acceptance id, `pin` per task). A changed or removed pinned check
+   blocks `reconcile` and fails `integrity` until the owner re-pins (`wk approve checks`); new checks may be added.
+3. A check passes when it exits 0 and, if `expect` is set, its output matches. A change outside `scope.allow` fails
    the task even if the check passes.
-3. Independence: tasks marked `review` need a reviewer whose name differs from the builder's; the driver gives each
+4. Independence: tasks marked `review` need a reviewer whose name differs from the builder's; the driver gives each
    agent a distinct actor name. Human acceptance needs the owner or a named delegate.
-4. Completion: `reconcile()` re-runs every must acceptance check. The initiative is `done` only if all pass and every
+5. Completion: `reconcile()` re-runs every must acceptance check. The initiative is `done` only if all pass and every
    task is verified or parked; otherwise `next()` says `gap` (outcome not met although tasks are) or `stop`.
-5. Integrity (CI): `integrity()` / `wk check --rerun` fails when a task is verified without passing evidence from its
-   current check, a review or owner approval is missing, a done initiative lacks a passing reconciliation or its
+6. Integrity (CI): `integrity()` / `wk check --rerun` fails when a task is verified without passing evidence from its
+   current check, a pinned check changed, a review or owner approval is missing, a done initiative lacks a passing reconciliation or its
    approval no longer matches, or any verified check or acceptance fails now. Making it a required status check is the
    protected completion transition; hooks are not relied on for it.
 
@@ -110,6 +112,9 @@ returns `ask-owner` once nothing else can run. `budget.max_attempts`, `max_cost_
 
 ## Known limits
 
+- Pins live in the same file an agent can edit: deliberately rewriting a pin together with its check is caught only by
+  review of the `.work/` diff. Make that review the owner's with GitHub CODEOWNERS on `.work/` (`migration.md`).
+- Builders run by `wk run` are refused `verify`, `review`, `approve`, `reconcile`, `reopen` and `start` (`WK_ROLE`).
 - Actor names are declared, not authenticated: a single agent could run `wk review` under another name. The driver
   assigns names, and CI re-running every check is what an agent cannot fake.
 - `wk check --rerun` runs the repository's checks in CI; checks that need secrets or a display must be written to run
