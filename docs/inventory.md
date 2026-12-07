@@ -113,5 +113,8 @@ Adds 13 files: `progress-guard.mjs` (29 lines, PreToolUse hook that denies a fil
 | Plugin code lines (.mjs .cjs .js .sh .ts .html, bin scripts; excluding docs, payloads, tests) | 5843 | 5472 |
 | Same, also excluding brain and extras | 3334 | 2963 |
 
+Since that count (same day, the outcome-kit merge): `test/hardening.test.mjs` and `test/live.mjs` added; `lib/work.mjs`,
+`lib/driver.mjs`, `bin/wk` and `tools/mutation.mjs` grew (line counts in `evidence/2026-12-07-acceptance.md`).
+
 Commands: files `git ls-tree -r --name-only d21177c | wc -l` and `git ls-files | wc -l`; lines `wc -l` summed over the matching extensions listed above at each commit; hook entries counted by parsing hooks.json; skills by `SKILL.md` files.
 Note: the earlier inventory text said 12 command entries in v0.1 hooks.json; parsing the file gives 14 entries on 7 events (12 scripts, two registered twice).

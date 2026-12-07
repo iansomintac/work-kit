@@ -8,7 +8,7 @@ export interface Evidence { at: string; by: string; commit: string | null; check
 export interface Task {
   id: string; title: string; detail?: string; traces?: string[]; prereq_for?: string[]; why?: string; depends?: string[];
   needs?: string[]; files?: string[]; review?: boolean; verify: Check; state?: TaskState; attempts?: number;
-  builder?: string; pin?: string; reopened?: number; last_failure?: string | null; evidence?: Evidence[]; reviews?: { at: string; by: string; pass: boolean; note: string }[];
+  builder?: string; pin?: string; reopened?: number; run?: { by: string; at: string }; interrupted?: number; last_failure?: string | null; evidence?: Evidence[]; reviews?: { at: string; by: string; pass: boolean; note: string }[];
 }
 export interface Work {
   schema: 'work-kit/work@1'; id: string; intent: string; tier: 'standard' | 'complex'; status: 'active' | 'done' | 'abandoned';
@@ -20,7 +20,7 @@ export interface Work {
   costs: { at: string; task: string | null; usd: number | null; tokens: number | null; by: string }[];
   reconciliations: { at: string; commit: string | null; ok: boolean; failing: string[]; unfinished: string[]; results: unknown[] }[];
   budget: { max_attempts: number; max_cost_usd: number | null; max_iterations: number };
-  scope: { allow: string[] }; authority: { owner_only: string[]; delegates?: string[]; agent_may?: string[] };
+  scope: { allow: string[]; protect?: string[] }; authority: { owner_only: string[]; delegates?: string[]; agent_may?: string[] };
   log: { at: string; event: string; task?: string; by?: string; note?: string }[];
   /** acceptance id -> hash of its check, fixed when work starts; Task.pin does the same per task */
   pins?: Record<string, string>;
@@ -35,6 +35,25 @@ export type NextAction =
   | { action: 'ask-owner'; reason: string; decisions: string[]; tasks: string[]; acceptance?: string[] }
   | { action: 'stop'; reason: string; tasks?: string[]; failing?: string[] };
 export type Role = 'builder' | 'reviewer' | 'planner';
-/** Start one fresh agent with `prompt` and `env` (WK_ID, WK_TASK, WK_ROLE, WK_ACTOR); resolve when it ends. */
-export type RunAgent = (role: Role, prompt: string, env: Record<string, string>) => Promise<unknown>;
-export declare function drive(o: { root: string; id: string; runAgent: RunAgent; log?: (line: string) => void }): Promise<{ code: 0 | 2 | 3; last: NextAction }>;
+/**
+ * Start one fresh agent in `at.cwd` (the checkout, or a task's own worktree when running in parallel) with `prompt`
+ * and `env` (WK_ID, WK_TASK, WK_ROLE, WK_ACTOR, WK_ROOT); resolve when it ends. Resolve to `{cost_usd}` to have the
+ * spend recorded against the budget; anything else is ignored.
+ */
+export type RunAgent = (role: Role, prompt: string, env: Record<string, string>, at: { cwd: string }) => Promise<{ cost_usd?: number | null } | unknown>;
+/** How checks and the loop's own git run: a clean environment and, in separate-user mode, the worker's ids. */
+export interface Exec { env?: Record<string, string>; uid?: number; gid?: number }
+export interface DriveOptions {
+  root: string; id: string; runAgent: RunAgent; log?: (line: string) => void;
+  /** builders at once (default 1); above 1 each task gets its own git worktree */
+  parallel?: number;
+  /** false = shadow mode: report what would run and what is unmet, change nothing */
+  dispatch?: boolean;
+  exec?: Exec | null;
+}
+/** code: 0 done, 2 the owner must act, 3 stopped (parked, budget, stuck), 4 another driver holds this initiative. */
+export declare function drive(o: DriveOptions): Promise<{ code: 0 | 2 | 3 | 4; last: NextAction | { action: 'shadow'; would: NextAction; unmet: string[] | null } }>;
+/** lib/work.mjs: a locked read-modify-write of .work/<id>.json. Use it for every change made outside drive(). */
+export declare function update<T>(root: string, id: string, fn: (work: Work) => T, o?: { waitMs?: number }): T;
+/** lib/work.mjs: the allowlisted environment for agents and checks. */
+export declare function workerEnv(pass?: string[], base?: Record<string, string | undefined>): Record<string, string>;

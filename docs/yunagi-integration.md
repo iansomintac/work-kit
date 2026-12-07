@@ -21,7 +21,9 @@ the order to adopt it in; nothing here changes the live service.
 | The method text for its sessions | `methodBlock()` from `install/install.mjs` (the AGENTS.md block), appended to `systemPrompt.append` / `developerInstructions` |
 | Skills for its sessions | Claude SDK: the `plugins` option with a local path to the work-kit checkout (per the Agent SDK docs; not yet tried in the service); Codex app-server: the work-kit plugin in the clean-room `CODEX_HOME` |
 | A unit of work, its plan and status | `.work/<id>.json` read through `loadWork`, `next`, `summary` (`lib/work.mjs`); types in `contracts/work.d.ts` |
-| Running a plan | `drive({ root, id, runAgent, log })` (`lib/driver.mjs`) with `runAgent` implemented by the service's existing session adapters (one fresh session per call, `env` → session metadata). Returns 0 done, 2 owner, 3 stopped. |
+| Running a plan | `drive({ root, id, runAgent, log, parallel?, dispatch?, exec? })` (`lib/driver.mjs`) with `runAgent(role, prompt, env, { cwd })` implemented by the service's existing session adapters (one fresh session per call in `cwd`, `env` → session metadata; resolve to `{cost_usd}` to have spend recorded). Returns 0 done, 2 owner, 3 stopped, 4 another driver already runs it. |
+| Watching before trusting | `drive({ ..., dispatch: false })` / `wk run --shadow`: reports the next action and the unmet acceptance checks, starts nothing, writes nothing |
+| Changing state from the service | `update(root, id, fn)` (`lib/work.mjs`): a locked read-modify-write, so the service, a `wk` command and a running loop never overwrite each other |
 | Owner questions in the town | `next().action === 'ask-owner' \| 'approve-requirements'` → the town's existing question relay; the answer calls `decide()` / `approve()` with the owner's name |
 | Showing progress | `summary(work)` and the `log` / `evidence` arrays (each with commit, exit code, time) |
 | The merge gate | CI step `wk check --rerun` as a required check, beside `test` and `mio-e2e` |
@@ -44,6 +46,7 @@ initiative reaches the same verified, reconciled end state as the command-line a
 
 1. Vendor work-kit at a pinned commit (a git submodule or a copy updated by a script; no npm package, so no new
    dependency) and add `wk check --rerun` to CI. Nothing else changes; existing initiatives have no `.work/` file.
+   Put the goal itself in as a draft initiative and run it in shadow mode beside the current workflow (below).
 2. New PM work items become `.work/` initiatives; `plan.json` keeps its roadmap role and links initiative ids.
 3. The service's task runner calls `drive()` with its adapters; `TeamStep` is derived from `Task` for the town view.
 4. Retire what the contract replaces: run-log, verdict files, done-checks, the resume/hand-off hooks (listed in

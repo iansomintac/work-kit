@@ -38,8 +38,11 @@ Write `requirements` in `.work/<id>.json`. Each has an id, `must` (true unless o
 Every ask lists the requirements that cover it (`covered_by`) or says why it is excluded (`excluded`). A check must be
 able to fail: before relying on it, see it fail on the current code where the gap exists.
 
-Complex: run `wk validate`, show the owner the asks and requirements, and get `wk approve requirements --by <owner>`
-(or a standing delegation in `authority.agent_may`). Changing them later voids the approval automatically.
+Complex: run `wk validate`. Then give the definition to a reader who saw none of the conversation (a fresh agent, the
+`reviewer` role): it reads only `.work/<id>.json` and the files that names, and lists unstated assumptions, asks not
+really covered, and checks that could pass while their requirement is false. Fix what holds. Then show the owner the
+asks and requirements, and get `wk approve requirements --by <owner>` (or a standing delegation in
+`authority.agent_may`). Changing them later voids the approval automatically.
 
 ## 3. Inspect current state and identify gaps
 
@@ -84,7 +87,10 @@ second parks the task and blocks its dependants, while independent tasks continu
 the task (once; a second reopen is the owner's). Otherwise it goes to the owner.
 
 Unattended: `wk run --agent claude|codex|"<command>"` runs the same loop with one fresh agent per step and stops only
-for the owner, a park or the budget. Killing it loses nothing: run it again.
+for the owner, a park or the budget. Killing it loses nothing: run it again (a task whose builder takes the run down
+twice is parked). `--parallel <n>` builds independent tasks at once, each in its own git worktree. `--shadow` only
+reports what would run and which acceptance checks are unmet. One run per initiative at a time; agents and checks get
+a clean environment (`--env-pass NAME,PREFIX_*` adds names).
 
 ## 7. Integrate
 
@@ -100,8 +106,10 @@ reconciliation. Unfinished goals stay in `.work/` and the next session (any tool
 
 ## Budget, scope and decisions
 
-- `budget`: `max_attempts` (default 2), `max_cost_usd` (`wk cost --usd`), `max_iterations` for `wk run`.
+- `budget`: `max_attempts` (default 2), `max_cost_usd` (`wk cost --usd`; `wk run` records Claude's own cost reports),
+  `max_iterations` for `wk run`.
 - `scope.allow`: path globs; `wk verify` fails a task that changed files outside them (`.work/` is always allowed).
+  `scope.protect`: globs no task may change, such as the scripts the checks run.
 - `authority.owner_only`: decision kinds only the owner answers; `authority.delegates`: who may answer for the owner;
   `authority.agent_may`: standing permissions (for example `approve-requirements`). Record every non-trivial choice with
   `wk decide` so the next session sees it.

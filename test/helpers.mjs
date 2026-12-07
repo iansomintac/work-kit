@@ -1,6 +1,6 @@
 // Test helpers: throwaway git repositories and a sample initiative.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,7 +33,7 @@ export function write(dir, rel, text) {
 }
 
 export function wk(cwd, args, { input = '', env = {} } = {}) {
-  const r = spawnSync(process.execPath, [WK, ...args], { cwd, input, encoding: 'utf8', env: { ...process.env, NODE_NO_WARNINGS: '1', WK_ROLE: '', ...env } });
+  const r = spawnSync(process.execPath, [WK, ...args], { cwd, input, encoding: 'utf8', env: { ...process.env, NODE_NO_WARNINGS: '1', WK_ROLE: '', WK_ENV_PASS: 'FIXTURE_*', ...env } });
   return { code: r.status, out: (r.stdout || '').trim(), err: (r.stderr || '').trim() };
 }
 
@@ -60,9 +60,26 @@ export function sampleDefinition(work) {
   return work;
 }
 
+/** Three independent tasks (TA, TB, TC: one file each) and one that needs all three (TD). */
+export function parallelDefinition(work) {
+  const files = ['a', 'b', 'c', 'd'];
+  work.asks = [{ id: 'A1', text: 'four files', covered_by: ['R1', 'R2', 'R3', 'R4'] }];
+  work.requirements = files.map((f, i) => ({ id: `R${i + 1}`, must: true, text: `${f}.txt exists`, accept: [{ id: `R${i + 1}.a`, run: `test -f ${f}.txt` }] }));
+  work.tasks = files.map((f, i) => ({ id: `T${f.toUpperCase()}`, title: `write ${f}.txt`, traces: [`R${i + 1}`], depends: f === 'd' ? ['TA', 'TB', 'TC'] : [], verify: { accept: `R${i + 1}.a` }, state: 'todo' }));
+  return work;
+}
+
+const append = (dir, rel, text) => write(dir, rel, (existsSync(join(dir, rel)) ? readFileSync(join(dir, rel), 'utf8') : '') + text);
+
 /** What a correct builder does for each sample task. */
 export const BUILD = {
   T0: (dir) => write(dir, 'src/.keep', ''),
   T1: (dir) => write(dir, 'src/greet.mjs', 'export const greet = (n) => `hello, ${n}`;\n'),
   T2: (dir) => write(dir, 'README.md', '# sample\n\ngreet(name) returns "hello, <name>".\n'),
+  TA: (dir) => write(dir, 'a.txt', 'a\n'),
+  TB: (dir) => write(dir, 'b.txt', 'b\n'),
+  TC: (dir) => write(dir, 'c.txt', 'c\n'),
+  TD: (dir) => write(dir, 'd.txt', 'd\n'),
+  TX: (dir) => append(dir, 'shared.txt', 'x\n'),
+  TY: (dir) => append(dir, 'shared.txt', 'y\n'),
 };

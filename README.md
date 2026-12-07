@@ -29,6 +29,8 @@ wk new login-limit --intent "limit failed logins to 5 per minute and tell the us
 wk validate          # every ask covered, every requirement testable and covered, every task justified
 wk next              # what to do now: start T1, verify, reconcile, ask the owner ...
 wk run --agent codex # or claude, or any command: one fresh agent per step until done or the owner is needed
+wk run --shadow      # watch only: what would run, which acceptance checks are unmet; changes nothing
+wk run --parallel 3  # independent tasks at once, each in its own git worktree
 wk check --rerun     # in CI: state must be backed by evidence and still pass
 ```
 
@@ -45,5 +47,6 @@ wk check --rerun     # in CI: state must be backed by evidence and still pass
   `yunagi-integration.md`, `migration.md`, `evidence/` (acceptance results).
 - `extras/brain/`: the 0.1 note-keeping brain, opt-in.
 
-Node 20+, no dependencies. Tests: `npm test`; with the Claude Code and Codex CLIs installed, `npm run conformance`
+Node 20+, no dependencies. Tests: `npm test` (contract, the three drivers, unattended-run safety); with the Claude Code and Codex CLIs installed, `npm run conformance`
 also checks installation and discovery on both (no model calls); `npm run mutation` proves the tests can fail.
+`test/live.mjs` runs the sample with a real agent and a spend cap; it costs money, so it needs `WK_LIVE=1`.

@@ -1,0 +1,881 @@
+{
+  "schema": "work-kit/work@1",
+  "id": "merge-outcome-kit",
+  "intent": "Yes: merge outcome-kit's strengths into work-kit, so there is one kit (Ian, 2026-12-07)",
+  "tier": "standard",
+  "status": "done",
+  "owner": "ian",
+  "base": "179cfeb9624d01b102945dcdd02ec0d4d132427f",
+  "asks": [
+    {
+      "id": "A1",
+      "text": "parallel tasks within a limit",
+      "covered_by": [
+        "M1"
+      ]
+    },
+    {
+      "id": "A2",
+      "text": "record-before-start crash safety and locking",
+      "covered_by": [
+        "M2",
+        "M3",
+        "M4",
+        "M12"
+      ]
+    },
+    {
+      "id": "A3",
+      "text": "token stripping from the worker's environment",
+      "covered_by": [
+        "M5"
+      ]
+    },
+    {
+      "id": "A4",
+      "text": "separate-user (worker_uid) mode",
+      "covered_by": [
+        "M6"
+      ]
+    },
+    {
+      "id": "A5",
+      "text": "watch-only / shadow mode",
+      "covered_by": [
+        "M7"
+      ]
+    },
+    {
+      "id": "A6",
+      "text": "live test harness",
+      "covered_by": [
+        "M8"
+      ]
+    },
+    {
+      "id": "A7",
+      "text": "carry over the Yunagi definition-of-done draft and Q1-Q3 unchanged",
+      "excluded": "delivered in the Yunagi Hours repository (docs/work-kit/ on the branch of the same name), which this repository's checks cannot see; the owner confirms it there"
+    },
+    {
+      "id": "A8",
+      "text": "its other protections that work-kit lacked, from the six features analysed and the fifteen findings of its own review where they apply here: protected files, spend counted from the agent's own report",
+      "covered_by": [
+        "M9",
+        "M10"
+      ]
+    },
+    {
+      "id": "A9",
+      "text": "one kit: nothing merged may break what work-kit 0.2 already did",
+      "covered_by": [
+        "M11",
+        "M13"
+      ]
+    }
+  ],
+  "authority": {
+    "owner_only": [
+      "spend",
+      "deploy",
+      "publish",
+      "merge-default-branch",
+      "delete",
+      "look",
+      "scope",
+      "permissions"
+    ]
+  },
+  "budget": {
+    "max_attempts": 2,
+    "max_cost_usd": null,
+    "max_iterations": 40
+  },
+  "scope": {
+    "allow": [],
+    "protect": []
+  },
+  "requirements": [
+    {
+      "id": "M1",
+      "must": true,
+      "text": "Independent tasks are built at once within a limit, each in its own worktree; work that does not merge, that changes .work/ or that cannot be committed is a failed attempt; uncommitted work or no commit yet forces one at a time; a branch the loop did not create is kept as a backup",
+      "accept": [
+        {
+          "id": "M1.a",
+          "run": "node --test --test-name-pattern='^parallel:' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass [1-9]"
+        }
+      ]
+    },
+    {
+      "id": "M2",
+      "must": true,
+      "text": "One driver per initiative: a lock that is exclusive, released, and taken over from a dead owner",
+      "accept": [
+        {
+          "id": "M2.a",
+          "run": "node --test --test-name-pattern='^lock:|^one driver' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass [1-9]"
+        }
+      ]
+    },
+    {
+      "id": "M3",
+      "must": true,
+      "text": "No state change is lost when two commands overlap",
+      "accept": [
+        {
+          "id": "M3.a",
+          "run": "node --test --test-name-pattern='^no lost update' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass [1-9]"
+        }
+      ]
+    },
+    {
+      "id": "M4",
+      "must": true,
+      "text": "A builder or reviewer is recorded in the file before it is launched, and a planner on the initiative; a run killed mid-step is counted, and at the attempt budget the task parks (or planning stops)",
+      "accept": [
+        {
+          "id": "M4.a",
+          "run": "node --test --test-name-pattern='^an interrupted dispatch|^a reviewer that takes|^a planner that takes' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 3"
+        }
+      ]
+    },
+    {
+      "id": "M5",
+      "must": true,
+      "text": "Agents and checks started by the loop see an allowlisted environment; GitHub and git variables and secret-looking names pass only when named exactly",
+      "accept": [
+        {
+          "id": "M5.a",
+          "run": "node --test --test-name-pattern='allowlisted environment|token passes only|^secret-looking' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 3"
+        }
+      ]
+    },
+    {
+      "id": "M6",
+      "must": true,
+      "text": "With a separate worker user, the builder cannot write state, read the driver's files or stop the driver, and the work still completes; steps that write state are named and not attempted; without root the mode is refused. The check needs a root runner: both tests must run, a skipped one fails it",
+      "accept": [
+        {
+          "id": "M6.a",
+          "run": "node --test --test-name-pattern='^separate worker user' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 2"
+        }
+      ]
+    },
+    {
+      "id": "M7",
+      "must": true,
+      "text": "Shadow mode reports what would run and which acceptance checks are unmet, and changes nothing: not the state file, not git, no lock, no log",
+      "accept": [
+        {
+          "id": "M7.a",
+          "run": "node --test --test-name-pattern='^shadow mode' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass [1-9]"
+        }
+      ]
+    },
+    {
+      "id": "M8",
+      "must": true,
+      "text": "A live harness exists for running the sample with a real agent under a spend cap written into the run; it refuses to spend without WK_LIVE=1 and its plumbing passes with the scripted agent. A real run is the owner's spend decision (D2 in universal-standard) and is not part of this requirement",
+      "accept": [
+        {
+          "id": "M8.a",
+          "run": "node --test --test-name-pattern='^live harness' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass [1-9]"
+        }
+      ]
+    },
+    {
+      "id": "M9",
+      "must": true,
+      "text": "A task that changes a protected file fails, also when the file was renamed or has an unusual name, and an outcome reached through one is not done",
+      "accept": [
+        {
+          "id": "M9.a",
+          "run": "node --test --test-name-pattern='^protected files|^scope sees renames' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 2"
+        }
+      ]
+    },
+    {
+      "id": "M10",
+      "must": true,
+      "text": "The agent's own cost report is recorded and the budget stops the run",
+      "accept": [
+        {
+          "id": "M10.a",
+          "run": "node --test --test-name-pattern='^cost:' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass [1-9]"
+        }
+      ]
+    },
+    {
+      "id": "M11",
+      "must": true,
+      "text": "Everything work-kit 0.2 verified still passes: the contract, the three drivers, and install and discovery on Claude Code and Codex where those tools are installed",
+      "gap": false,
+      "accept": [
+        {
+          "id": "M11.a",
+          "run": "node --test test/work.test.mjs test/conformance.test.mjs test/platforms.test.mjs 2>&1",
+          "expect": "^# pass [1-9][0-9]"
+        }
+      ]
+    },
+    {
+      "id": "M12",
+      "must": true,
+      "text": "An agent that outlives its time limit ends the step, whatever it left running",
+      "accept": [
+        {
+          "id": "M12.a",
+          "run": "node --test --test-name-pattern='^an agent that outlives' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass [1-9]"
+        }
+      ]
+    },
+    {
+      "id": "M13",
+      "must": true,
+      "text": "wk help names every option wk run reads",
+      "accept": [
+        {
+          "id": "M13.a",
+          "run": "node --test --test-name-pattern='^wk help names' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass [1-9]"
+        }
+      ]
+    }
+  ],
+  "approval": null,
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "parallel builders in worktrees",
+      "traces": [
+        "M1"
+      ],
+      "depends": [
+        "T2",
+        "T3"
+      ],
+      "verify": {
+        "accept": "M1.a"
+      },
+      "state": "verified",
+      "pin": "6b549261cff9153355abe0b6cc18b012fac996d2367484d7ad624090197a1f8e",
+      "builder": "claude-session",
+      "evidence": [
+        {
+          "at": "2026-12-07T16:34:03.368Z",
+          "commit": "179cfeb9624d01b102945dcdd02ec0d4d132427f",
+          "check": "node --test --test-name-pattern='^parallel:' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "07ad81be35acb60190e928775979e65b8f20123d3f47c74124735087a6de0d28",
+          "tail": "# pass 7\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 10008.648304",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T2",
+      "title": "driver lock",
+      "traces": [
+        "M2"
+      ],
+      "depends": [],
+      "verify": {
+        "accept": "M2.a"
+      },
+      "state": "verified",
+      "pin": "98d29aec559ca903f6b3622cc3ba7d09555ac8b51581d4e2ff6dcdff8b73c79d",
+      "builder": "claude-session",
+      "evidence": [
+        {
+          "at": "2026-12-07T16:33:53.416Z",
+          "commit": "179cfeb9624d01b102945dcdd02ec0d4d132427f",
+          "check": "node --test --test-name-pattern='^lock:|^one driver' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "ff515d5078fb0f3a0eebe48b758026fd3bd103f5be153c4749e9e44f343b6b76",
+          "tail": "# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 846.217031",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T3",
+      "title": "locked read-modify-write",
+      "traces": [
+        "M3"
+      ],
+      "depends": [],
+      "verify": {
+        "accept": "M3.a"
+      },
+      "state": "verified",
+      "pin": "a3229271233fcb2b22bcb302fbca862f535887c44c90d8a2c1af5f31f2815148",
+      "builder": "claude-session",
+      "evidence": [
+        {
+          "at": "2026-12-07T16:33:54.525Z",
+          "commit": "179cfeb9624d01b102945dcdd02ec0d4d132427f",
+          "check": "node --test --test-name-pattern='^no lost update' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "c5d1a5077f2323a9103f087e398f5208667b01955b8d79b4ddfa4655348316f7",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1378.464575",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T4",
+      "title": "dispatch record and interruption count",
+      "traces": [
+        "M4"
+      ],
+      "depends": [
+        "T2",
+        "T3"
+      ],
+      "verify": {
+        "accept": "M4.a"
+      },
+      "state": "verified",
+      "pin": "9d59643680095ada6c728ead6edacea4f4f81231fb623f3c30890ec3947482da",
+      "builder": "claude-session",
+      "evidence": [
+        {
+          "at": "2026-12-07T16:34:13.636Z",
+          "commit": "179cfeb9624d01b102945dcdd02ec0d4d132427f",
+          "check": "node --test --test-name-pattern='^an interrupted dispatch|^a reviewer that takes|^a planner that takes' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "a94e90b7a37af3c5bca40815128fddeb167c9de37a96127884c2af70dcdbde35",
+          "tail": "# pass 3\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1761.094857",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T5",
+      "title": "allowlisted environment",
+      "traces": [
+        "M5"
+      ],
+      "depends": [],
+      "verify": {
+        "accept": "M5.a"
+      },
+      "state": "verified",
+      "pin": "853a34a9f1ea835eeb58ebb47992b3743900047c9f6417c3a11bbe5ae42fefd8",
+      "builder": "claude-session",
+      "evidence": [
+        {
+          "at": "2026-12-07T16:33:56.143Z",
+          "commit": "179cfeb9624d01b102945dcdd02ec0d4d132427f",
+          "check": "node --test --test-name-pattern='allowlisted environment|token passes only|^secret-looking' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "8f4ba010ed5d6e2e2d8604cecd0d66f3f579ca89f06a98ba68a5cf30f9b00da9",
+          "tail": "# pass 3\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 684.451582",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T6",
+      "title": "separate worker user",
+      "traces": [
+        "M6"
+      ],
+      "depends": [
+        "T5"
+      ],
+      "verify": {
+        "accept": "M6.a"
+      },
+      "state": "verified",
+      "pin": "d7a00c1813b1f85315f62eeac9727f8e8954850cc429d34f1de87a3007cf170e",
+      "builder": "claude-session",
+      "evidence": [
+        {
+          "at": "2026-12-07T16:34:15.617Z",
+          "commit": "179cfeb9624d01b102945dcdd02ec0d4d132427f",
+          "check": "node --test --test-name-pattern='^separate worker user' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e49315613a3a159bf60e40e2a969892e6b034ecc337d3c574aa0c6cc560cbac6",
+          "tail": "# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1007.652482",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T7",
+      "title": "shadow mode",
+      "traces": [
+        "M7"
+      ],
+      "depends": [],
+      "verify": {
+        "accept": "M7.a"
+      },
+      "state": "verified",
+      "pin": "166deea15ead7ec2fed582f2a5d751a44970ca0bd1ef03f7bdcb1ba63cc73457",
+      "builder": "claude-session",
+      "evidence": [
+        {
+          "at": "2026-12-07T16:33:57.034Z",
+          "commit": "179cfeb9624d01b102945dcdd02ec0d4d132427f",
+          "check": "node --test --test-name-pattern='^shadow mode' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "1e5124fff39a2ac379317ed55759ccada01209676c3007ba8cb7f232864aea4b",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 342.655407",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T8",
+      "title": "live harness",
+      "traces": [
+        "M8"
+      ],
+      "depends": [],
+      "verify": {
+        "accept": "M8.a"
+      },
+      "state": "verified",
+      "pin": "de122690e1ea11d31c01d9941a0ffd4279bddaee5a0250767495245183678f9e",
+      "builder": "claude-session",
+      "evidence": [
+        {
+          "at": "2026-12-07T16:33:57.582Z",
+          "commit": "179cfeb9624d01b102945dcdd02ec0d4d132427f",
+          "check": "node --test --test-name-pattern='^live harness' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "f5890c48c953fb8f93a259d50d11aa57f427c8d77ff29c9c72e35fa2a5c967e4",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1052.421462",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T9",
+      "title": "protected files",
+      "traces": [
+        "M9"
+      ],
+      "depends": [],
+      "verify": {
+        "accept": "M9.a"
+      },
+      "state": "verified",
+      "pin": "55db52bff8352aeb1e451ba6a6d93cbf7765aaaf0f6286821a9770177d015344",
+      "builder": "claude-session",
+      "evidence": [
+        {
+          "at": "2026-12-07T16:33:58.900Z",
+          "commit": "179cfeb9624d01b102945dcdd02ec0d4d132427f",
+          "check": "node --test --test-name-pattern='^protected files|^scope sees renames' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "64961f90e83ffe6c17e71fcffbadec0befebedfedcce2f6feec8ab8fe7bac04e",
+          "tail": "# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 912.669841",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T10",
+      "title": "cost from the agent's report",
+      "traces": [
+        "M10"
+      ],
+      "depends": [],
+      "verify": {
+        "accept": "M10.a"
+      },
+      "state": "verified",
+      "pin": "efec1222595314436544d3a5adaceb8dce0dfd434890aefcfbbfa8c6184229ca",
+      "builder": "claude-session",
+      "evidence": [
+        {
+          "at": "2026-12-07T16:34:00.056Z",
+          "commit": "179cfeb9624d01b102945dcdd02ec0d4d132427f",
+          "check": "node --test --test-name-pattern='^cost:' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "42efd7eaaa719728aa99207296090593dc64f8cc09d8ff30e6fdf156e8615912",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 603.908197",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T12",
+      "title": "agent time limit ends the step",
+      "traces": [
+        "M12"
+      ],
+      "depends": [],
+      "verify": {
+        "accept": "M12.a"
+      },
+      "state": "verified",
+      "pin": "96b5cba374d31a95a8588bfb5dc4d44e8450fc38474283d16ad2ab60264b2f06",
+      "builder": "claude-session",
+      "evidence": [
+        {
+          "at": "2026-12-07T16:34:00.930Z",
+          "commit": "179cfeb9624d01b102945dcdd02ec0d4d132427f",
+          "check": "node --test --test-name-pattern='^an agent that outlives' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "af3ac54e6b110900eda5e0a8b1d837b689cadafe00e27c4c1669298bf658aaf8",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1750.184331",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T13",
+      "title": "wk help lists the run options",
+      "traces": [
+        "M13"
+      ],
+      "depends": [],
+      "verify": {
+        "accept": "M13.a"
+      },
+      "state": "verified",
+      "pin": "28eae832556f128f22605f8534cb0fdeba1607a0b36c0dc08bfbaace61639e12",
+      "builder": "claude-session",
+      "evidence": [
+        {
+          "at": "2026-12-07T16:34:02.924Z",
+          "commit": "179cfeb9624d01b102945dcdd02ec0d4d132427f",
+          "check": "node --test --test-name-pattern='^wk help names' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "fbcb8c2f3a6066c6ff7611dfc884e4db2091dad6bf804653c30e3c5dd2e26f25",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 210.752422",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D0",
+      "question": "The work was built before this file tracked it; do the tasks still stand?",
+      "kind": "reversible",
+      "choice": "Yes: each task is verified by its own check here. Each check was seen failing first in the building session (the tests were written before the code), not through wk start.",
+      "by": "agent",
+      "at": "2026-12-07T16:07:10.011Z",
+      "why": "honest record: wk did not observe the red state"
+    },
+    {
+      "id": "D1",
+      "question": "Retire outcome-kit/ and docs/outcome/ on the Yunagi branch claude/code-workflow-simplify-igie0y, now that its strengths are here? (That branch belongs to another session; nothing there was touched.)",
+      "kind": "delete",
+      "choice": null
+    }
+  ],
+  "costs": [],
+  "reconciliations": [
+    {
+      "at": "2026-12-07T16:34:49.617Z",
+      "commit": "179cfeb9624d01b102945dcdd02ec0d4d132427f",
+      "ok": true,
+      "failing": [],
+      "unfinished": [],
+      "results": [
+        {
+          "accept": "M1.a",
+          "requirement": "M1",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "M2.a",
+          "requirement": "M2",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "M3.a",
+          "requirement": "M3",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "M4.a",
+          "requirement": "M4",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "M5.a",
+          "requirement": "M5",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "M6.a",
+          "requirement": "M6",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "M7.a",
+          "requirement": "M7",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "M8.a",
+          "requirement": "M8",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "M9.a",
+          "requirement": "M9",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "M10.a",
+          "requirement": "M10",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "M11.a",
+          "requirement": "M11",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "M12.a",
+          "requirement": "M12",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "M13.a",
+          "requirement": "M13",
+          "ok": true,
+          "exit": 0
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "at": "2026-12-07T16:07:10.011Z",
+      "event": "created",
+      "note": "standard"
+    },
+    {
+      "at": "2026-12-07T16:33:53.328Z",
+      "event": "started",
+      "task": "T2",
+      "by": "claude-session"
+    },
+    {
+      "at": "2026-12-07T16:33:54.340Z",
+      "event": "verified",
+      "task": "T2",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T16:33:54.434Z",
+      "event": "started",
+      "task": "T3",
+      "by": "claude-session"
+    },
+    {
+      "at": "2026-12-07T16:33:55.983Z",
+      "event": "verified",
+      "task": "T3",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T16:33:56.056Z",
+      "event": "started",
+      "task": "T5",
+      "by": "claude-session"
+    },
+    {
+      "at": "2026-12-07T16:33:56.898Z",
+      "event": "verified",
+      "task": "T5",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T16:33:56.969Z",
+      "event": "started",
+      "task": "T7",
+      "by": "claude-session"
+    },
+    {
+      "at": "2026-12-07T16:33:57.446Z",
+      "event": "verified",
+      "task": "T7",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T16:33:57.516Z",
+      "event": "started",
+      "task": "T8",
+      "by": "claude-session"
+    },
+    {
+      "at": "2026-12-07T16:33:58.721Z",
+      "event": "verified",
+      "task": "T8",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T16:33:58.811Z",
+      "event": "started",
+      "task": "T9",
+      "by": "claude-session"
+    },
+    {
+      "at": "2026-12-07T16:33:59.887Z",
+      "event": "verified",
+      "task": "T9",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T16:33:59.967Z",
+      "event": "started",
+      "task": "T10",
+      "by": "claude-session"
+    },
+    {
+      "at": "2026-12-07T16:34:00.745Z",
+      "event": "verified",
+      "task": "T10",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T16:34:00.842Z",
+      "event": "started",
+      "task": "T12",
+      "by": "claude-session"
+    },
+    {
+      "at": "2026-12-07T16:34:02.778Z",
+      "event": "verified",
+      "task": "T12",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T16:34:02.851Z",
+      "event": "started",
+      "task": "T13",
+      "by": "claude-session"
+    },
+    {
+      "at": "2026-12-07T16:34:03.227Z",
+      "event": "verified",
+      "task": "T13",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T16:34:03.306Z",
+      "event": "started",
+      "task": "T1",
+      "by": "claude-session"
+    },
+    {
+      "at": "2026-12-07T16:34:13.455Z",
+      "event": "verified",
+      "task": "T1",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T16:34:13.558Z",
+      "event": "started",
+      "task": "T4",
+      "by": "claude-session"
+    },
+    {
+      "at": "2026-12-07T16:34:15.473Z",
+      "event": "verified",
+      "task": "T4",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T16:34:15.545Z",
+      "event": "started",
+      "task": "T6",
+      "by": "claude-session"
+    },
+    {
+      "at": "2026-12-07T16:34:16.696Z",
+      "event": "verified",
+      "task": "T6",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T16:34:49.621Z",
+      "event": "done"
+    }
+  ],
+  "pins": {
+    "M1.a": "416ab019ee9ac9ba20f596125c4178028651d99f5416de623a7b8f6778f069e9",
+    "M2.a": "72da298055dc47bf5e0de21f5273059b7c8dd795681abf4a801f16b8cb0b526f",
+    "M3.a": "3a25f456d751d835b2635783bdae92dfb062333822189f122326336f7bb26258",
+    "M4.a": "26c3d48bb1ac411fa2d2fc759b81791f548ed7e14d14a16e1f4214765533f13d",
+    "M5.a": "4935863aae2ef031679c789bb73568ad64b12e3e61f42fa34252c296c78305f6",
+    "M6.a": "ad2267b1f30d47ef2c4618703cf1b8c802c53341bea627206c455afdaff21429",
+    "M7.a": "7c9342f19bcc8022c2975a73f33857c13adb7e021d49e4634fa5a8563386f170",
+    "M8.a": "6c0c21610d2903cb01cf8fdf121f2dc525973b03d68cd03f0a683c92dbaa591c",
+    "M9.a": "3ca4ebd9a9f0ccd1afc1b9bcbe357d977ad64fbeca4da087f3ca382277214c2f",
+    "M10.a": "1b4a18e35ea5692c35596e3138b0cba954e81a09c86b63b6d94f1a7cb8c60786",
+    "M11.a": "13b62fb002466117d94b51560c01d83a92388f65c5b790315a8bd96c5a552d2b",
+    "M12.a": "71edf47cbfff8f28ba6675c8649855a553b3bda97da4fcbc690425dc84267488",
+    "M13.a": "db1d91c561cb5c5b01dfb6b854acda72fe216e7e7857ec55f64b8058e25e280f"
+  }
+}

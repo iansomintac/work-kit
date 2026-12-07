@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // wk: the work-kit command line. The same commands serve Claude Code, Codex, a shell, CI and the Yunagi Hours service.
 // State: .work/<id>.json at the repository root, committed with the work. Run `wk help` for the commands.
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as W from '../lib/work.mjs';
 import { judgePush } from '../lib/push-rules.mjs';
-import { drive } from '../lib/driver.mjs';
+import { drive, workerUser, handOver, AGENT_PRESETS } from '../lib/driver.mjs';
 
 const HELP = `wk: work-kit (schema ${W.SCHEMA})
 
@@ -26,6 +26,10 @@ const HELP = `wk: work-kit (schema ${W.SCHEMA})
   wk reconcile [--id <id>]           run every must acceptance check; done only if all pass
   wk check [--rerun]                 CI gate: every initiative's state is backed by evidence (exit 1 otherwise)
   wk run [--agent claude|codex|"<command>"] [--id <id>]   drive to done or to the owner, one fresh agent per step
+         [--parallel <n>]            build up to n independent tasks at once, each in its own git worktree
+         [--shadow]                  watch only: print what would run and what is unmet; change nothing
+         [--env-pass A,B_*]          extra environment names agents and checks may see (also WK_ENV_PASS)
+         [--worker-uid <uid>]        run agents and checks as another user (the driver must be root)
   wk abandon --reason <text>
   wk hook session-start|stop|pre-tool   hook entry points (Claude Code and Codex share the JSON shape)
 `;
@@ -57,12 +61,8 @@ function pick(r, opt) {
   fail(`several active initiatives (${act.map((w) => w.id).join(', ')}): pass --id`);
 }
 
-function mutate(r, opt, fn) {
-  const w = pick(r, opt);
-  const res = fn(w);
-  W.saveWork(r, w);
-  return res;
-}
+// Every change is a locked read-modify-write, so a command never overwrites what another wrote meanwhile.
+const mutate = (r, opt, fn) => W.update(r, pick(r, opt).id, fn);
 
 // ---- hooks ----------------------------------------------------------------------------------------------------------
 
@@ -111,27 +111,73 @@ function hook(event) {
 
 // ---- driver -----------------------------------------------------------------------------------------------------------
 
-const PRESETS = {
-  claude: ['claude', '-p', '--permission-mode', 'acceptEdits'],
-  codex: ['codex', 'exec', '--full-auto', '-'],
-};
+const PRESETS = AGENT_PRESETS;
+const list = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean);
 
-function spawnAgent(agent, prompt, env, cwd) {
-  const argv = PRESETS[agent] || (process.platform === 'win32' ? ['cmd', '/c', agent] : ['sh', '-c', agent]);
-  const r = spawnSync(argv[0], argv.slice(1), { cwd, input: prompt, encoding: 'utf8', env: { ...process.env, ...env, WK_DRIVER_PID: String(process.pid) }, maxBuffer: 64 << 20, timeout: Number(process.env.WK_AGENT_TIMEOUT_MS || 60 * 60 * 1000) });
-  const logDir = join(W.workDir(cwd), '.local', 'logs');
-  mkdirSync(logDir, { recursive: true });
-  writeFileSync(join(logDir, `${env.WK_ACTOR}.log`), `${r.stdout || ''}${r.stderr || ''}`);
-  return r.status;
+const live = new Set(); // agents running now
+const killTree = (child) => { try { if (process.platform === 'win32') child.kill('SIGKILL'); else process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } };
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { for (const c of live) killTree(c); process.exit(130); });
+
+/** The cost an agent reported about itself: a JSON object (or JSON line) on stdout carrying total_cost_usd. */
+function reportedCost(stdout) {
+  for (const line of String(stdout).trim().split('\n').reverse()) {
+    try { const j = JSON.parse(line); if (j && typeof j.total_cost_usd === 'number') return j.total_cost_usd; } catch { /* not JSON */ }
+  }
+  return null;
+}
+
+function spawnAgent(agent, prompt, env, { cwd, root, base, user }) {
+  const preset = PRESETS[agent];
+  const argv = preset ? [...preset.argv] : (process.platform === 'win32' ? ['cmd', '/c', agent] : ['sh', '-c', agent]);
+  if (agent === 'claude' && env.WK_BUDGET_USD) argv.push('--max-budget-usd', env.WK_BUDGET_USD);
+  return new Promise((done) => {
+    // Its own process group (not on Windows), so the time limit and Ctrl-C reach whatever the agent started too.
+    const child = spawn(argv[0], argv.slice(1), { cwd, env: { ...base, ...env, WK_DRIVER_PID: String(process.pid) }, stdio: ['pipe', 'pipe', 'pipe'], detached: process.platform !== 'win32', ...(user || {}) });
+    live.add(child);
+    let stdout = '';
+    let all = '';
+    let ended = false;
+    child.stdout.on('data', (d) => { stdout += d; all += d; });
+    child.stderr.on('data', (d) => { all += d; });
+    const timer = setTimeout(() => { killTree(child); child.stdout.destroy(); child.stderr.destroy(); end('\n[wk] stopped: the agent reached its time limit'); }, Number(process.env.WK_AGENT_TIMEOUT_MS || 60 * 60 * 1000));
+    const end = (note = '') => {
+      if (ended) return;
+      ended = true;
+      live.delete(child);
+      clearTimeout(timer);
+      const logDir = join(W.workDir(root), '.local', 'logs');
+      mkdirSync(logDir, { recursive: true });
+      writeFileSync(join(logDir, `${env.WK_ACTOR}.log`), all + note);
+      done({ cost_usd: reportedCost(stdout) });
+    };
+    child.on('error', (e) => end(`\n[wk] could not start the agent: ${e.message}`));
+    child.on('close', () => end());
+    child.stdin.on('error', () => {});
+    child.stdin.end(prompt);
+  });
 }
 
 async function run(opt) {
   const r = root();
   const agent = opt.agent || process.env.WK_AGENT || 'claude';
   const w = pick(r, opt);
-  const { code, last } = await drive({ root: r, id: w.id, log: out, runAgent: async (role, prompt, env) => spawnAgent(agent, prompt, env, r) });
+  const user = workerUser(opt['worker-uid'] ?? process.env.WK_WORKER_UID, opt['worker-gid'] ?? process.env.WK_WORKER_GID);
+  const pass = [...(PRESETS[agent]?.pass || []), ...list(process.env.WK_ENV_PASS), ...list(opt['env-pass'])];
+  const base = process.env.WK_ENV === 'inherit' ? { ...process.env } : W.workerEnv(pass);
+  const shadow = !!opt.shadow;
+  if (user && !shadow) {
+    // The worker owns the checkout, the driver keeps .work/; git is told to trust the checkout despite the two owners.
+    base.HOME = process.env.WK_WORKER_HOME || handOver(r, user);
+    Object.assign(base, { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'safe.directory', GIT_CONFIG_VALUE_0: '*' });
+  }
+  const exec = { env: base, ...(user || {}) };
+  const { code, last } = await drive({
+    root: r, id: w.id, log: out, exec, dispatch: !shadow, parallel: Number(opt.parallel || process.env.WK_PARALLEL || 1),
+    runAgent: (role, prompt, env, at) => spawnAgent(agent, prompt, env, { cwd: at.cwd, root: r, base, user }),
+  });
+  if (shadow) return 0;
   if (code !== 0) out(W.summary(W.loadWork(r, w.id)));
-  if (code === 3) out(`stopped: ${last.reason}`);
+  if (code === 3 || code === 4) out(`stopped: ${last.reason}`);
   return code;
 }
 
@@ -168,7 +214,8 @@ async function main(argv) {
     case 'packet': out(W.packet(pick(r, opt), pos[0])); return 0;
     case 'start': mutate(r, opt, (w) => W.start(w, pos[0], { by: opt.by || process.env.WK_ACTOR || 'agent' })); out(`${pos[0]}: doing`); return 0;
     case 'verify': {
-      const v = mutate(r, opt, (w) => W.verify(w, pos[0], { cwd: r, by: opt.by || 'wk' }));
+      const result = W.runTaskCheck(pick(r, opt), pos[0], { cwd: r }); // the slow part, outside the write lock
+      const v = mutate(r, opt, (w) => W.verify(w, pos[0], { cwd: r, by: opt.by || 'wk', result }));
       out(`${pos[0]}: ${v.ok ? 'pass' : `fail (${v.reason})`} -> ${v.state}${v.evidence.tail && !v.ok ? `\n${v.evidence.tail}` : ''}`);
       return v.ok ? 0 : 1;
     }
@@ -178,7 +225,8 @@ async function main(argv) {
     case 'decide': mutate(r, opt, (w) => W.decide(w, pos[0], { question: opt.question, choice: opt.choice ?? null, kind: opt.kind, by: opt.by || process.env.WK_ACTOR || 'agent', why: opt.why || '' })); out(`${pos[0]}: recorded`); return 0;
     case 'cost': mutate(r, opt, (w) => W.addCost(w, { task: opt.task || null, usd: opt.usd ?? null, tokens: opt.tokens ?? null, by: opt.by || 'agent' })); out('cost recorded'); return 0;
     case 'reconcile': {
-      const rec = mutate(r, opt, (w) => W.reconcile(w, { cwd: r }));
+      const results = W.runAcceptance(pick(r, opt), { cwd: r });
+      const rec = mutate(r, opt, (w) => W.reconcile(w, { cwd: r, results }));
       out(rec.ok ? 'outcome met: done' : `not done: failing ${rec.failing.join(', ') || '-'}; unfinished ${rec.unfinished.join(', ') || '-'}`);
       return rec.ok ? 0 : 1;
     }

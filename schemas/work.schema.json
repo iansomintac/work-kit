@@ -30,7 +30,7 @@
       "at": { "type": "string" }, "commit": { "type": ["string", "null"] }, "ok": { "type": "boolean" },
       "failing": { "type": "array", "items": { "type": "string" } }, "unfinished": { "type": "array", "items": { "type": "string" } }, "results": { "type": "array" } } } },
     "budget": { "type": "object", "properties": { "max_attempts": { "type": "integer", "minimum": 1 }, "max_cost_usd": { "type": ["number", "null"] }, "max_iterations": { "type": "integer", "minimum": 1 } } },
-    "scope": { "type": "object", "properties": { "allow": { "type": "array", "items": { "type": "string" } } } },
+    "scope": { "type": "object", "properties": { "allow": { "type": "array", "items": { "type": "string" } }, "protect": { "type": "array", "items": { "type": "string" } } } },
     "authority": { "type": "object", "properties": {
       "owner_only": { "type": "array", "items": { "type": "string" } }, "delegates": { "type": "array", "items": { "type": "string" } }, "agent_may": { "type": "array", "items": { "type": "string" } } } },
     "log": { "type": "array", "items": { "type": "object", "required": ["at", "event"] } }
@@ -47,7 +47,7 @@
       "files": { "type": "array", "items": { "type": "string" } }, "review": { "type": "boolean" },
       "verify": { "$ref": "#/$defs/check" },
       "state": { "enum": ["todo", "doing", "review", "awaiting", "verified", "failed", "parked"] },
-      "attempts": { "type": "integer" }, "builder": { "type": "string" }, "last_failure": { "type": ["string", "null"] },
+      "attempts": { "type": "integer" }, "interrupted": { "type": "integer" }, "run": { "type": "object", "properties": { "by": { "type": "string" }, "at": { "type": "string" } } }, "builder": { "type": "string" }, "last_failure": { "type": ["string", "null"] },
       "evidence": { "type": "array" }, "reviews": { "type": "array" } } }
   }
 }

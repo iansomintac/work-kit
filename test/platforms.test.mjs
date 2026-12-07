@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { install, methodBlock, upsert, hooksFor, codexAgentToml, START, END } from '../install/install.mjs';
 import { KIT, tempRepo } from './helpers.mjs';
+import { AGENT_PRESETS } from '../lib/driver.mjs';
 
 const has = (cmd) => !spawnSync(cmd, ['--version'], { encoding: 'utf8' }).error;
 const run = (cmd, args, home, cwd = home) => spawnSync(cmd, args, { cwd, encoding: 'utf8', env: { ...process.env, HOME: home, CODEX_HOME: join(home, '.codex'), NODE_NO_WARNINGS: '1' }, timeout: 120000 });
@@ -59,6 +60,16 @@ test('Claude Code: the plugin validates, installs at user scope, and exposes the
   assert.match(d.stdout, /Hooks \(3\)\s+SessionStart, Stop, PreToolUse/);
   const always = Number(/Always-on:\s+~([\d,]+) tok/.exec(d.stdout)[1].replace(',', ''));
   assert.ok(always < 800, `always-on cost ${always} tokens`);
+});
+
+test('the unattended presets use flags the installed tools accept', { skip: !(has('claude') && has('codex')) && 'needs both CLIs' }, () => {
+  // `--help` after the preset's own flags parses them without starting a session: an unknown flag exits non-zero.
+  const home = tmpHome();
+  for (const [name, p] of Object.entries(AGENT_PRESETS)) {
+    const args = p.argv.slice(1).filter((a) => a !== '-');
+    const r = run(p.argv[0], [...args, ...(name === 'claude' ? ['--max-budget-usd', '1'] : []), '--help'], home);
+    assert.equal(r.status, 0, `${name}: ${p.argv.join(' ')}\n${r.stderr.slice(-300)}`);
+  }
 });
 
 test('Codex: the same plugin and method reach the model prompt', { skip: !has('codex') && 'codex CLI not installed' }, () => {

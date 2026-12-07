@@ -20,11 +20,12 @@ that make no model call). **Measured** = a command run here; **projected** = Cla
 | Prevents false completion | pass | All tasks verified but an acceptance check failing → not done, `next` says `gap`; CI `integrity` rejects hand-marked state, a swapped check and an unreconciled done |
 | Reconciles unfinished goals | pass | `reconcile` re-runs every must acceptance; the gap is closed by a new traced task, then done |
 | No long-running chat is the sole continuation | pass | `next()` is a pure function of the committed file; the loop is restartable; the Stop hook, `wk run`, a new session or the Yunagi service can each continue |
-| The tests can fail | pass | `tools/mutation.mjs`: 16/16 deliberate rule breaks caught by at least one test |
+| The tests can fail | pass | `tools/mutation.mjs`: 39/39 deliberate rule breaks caught (16 at the first acceptance, 23 added with the hardening below) |
 | Migration from 0.1 | pass | v0.1 setup run into a throwaway home, then `install --claude`: old block replaced in place, the user's own text kept, plugin now 0.2.0, second run changes nothing |
 | Owner accepts | **open** | R12 below: waiting on Ian |
 
-Suite: `node --test test/*.test.mjs` → 39 tests, 39 pass, 0 fail, 0 skipped. Mutation run: about 90 s.
+Suite: `node --test test/*.test.mjs` → 65 tests, 65 pass, 0 fail, 0 skipped (39 at the first acceptance; 26 added with
+the hardening below). Mutation run: 39/39. `wk check --rerun` (both initiatives, every check re-run): passes, 4 min 17 s.
 
 ## Efficiency against v0.1
 
@@ -62,6 +63,71 @@ in `tools/mutation.mjs` too:
 
 It found no endless-loop path in the Stop hook or the driver, no task starting ahead of its dependencies, and no
 installer path that loses text outside the marked block.
+
+## Hardening merged from outcome-kit (same day)
+
+A parallel Yunagi Hours session had built a second kit for the same goal (outcome-kit, branch
+`claude/code-workflow-simplify-igie0y`). The owner chose one kit. Its strengths were carried into this loop rather than
+kept beside it; `docs/design.md` "Running unattended safely" lists the rules. Tracked as `.work/merge-outcome-kit.json`.
+Cost: $0 (scripted agents; this container runs as root, so the separate-user tests ran for real).
+
+| Carried over | Shown by (`test/hardening.test.mjs`) |
+|---|---|
+| One run per initiative; a dead owner's lock is taken over | "lock: ...", "one driver per initiative ..." |
+| No lost update when commands overlap | a `wk decide` made while a slow `wk verify` runs is kept |
+| A builder is recorded before launch; killed runs are counted | a builder, a reviewer and a planner that each take the run down are stopped at the attempt budget |
+| Clean environment for agents and checks | `GH_TOKEN`, `GITHUB_TOKEN`, `*_TOKEN`, `GIT_*` and unlisted names are absent in the agent and in the check |
+| Separate worker user | a worker that tries to read the driver's file, write state, replace `.work/` and kill the driver is refused four times; the work completes |
+| Parallel tasks within a limit | three independent tasks, never more than two builders at once; merged; no worktree or branch left |
+| Watch-only mode | the state file is byte-identical before and after; nothing is started |
+| Spend from the agent's own report | two launches at $0.25 stop a $0.50 budget |
+| Protected files | a task that rewrites a protected file parks, and the outcome it produced is not accepted as done |
+| Live harness | refuses a real agent without `WK_LIVE=1`; its plumbing passes with the scripted agent |
+
+Watch-only mode was also run for real, against Yunagi Hours master c1820b05 with that project's goal written as a
+draft initiative (`docs/work-kit/` in the Yunagi repository): `wk run --shadow` reported `next is
+approve-requirements` and `unmet: G6.a, G6.b, G6.c, G7.a, G7.b, G7.c, G7.d, G8.a, G8.b, G8.c` (G1-G5 met), and the
+file's hash was the same before and after.
+
+Found while doing this, in the first acceptance's own work: the Codex preset used `--full-auto`, which Codex CLI
+0.162.0 rejects (`error: unexpected argument '--full-auto' found`). It is now `--sandbox workspace-write`, and
+`test/platforms.test.mjs` checks every preset flag against the installed tools.
+
+### Second independent review
+
+A fresh reviewer read the hardening and reproduced ten problems. All are fixed test-first, each with a mutation:
+
+1. Parallel work whose commit failed was dropped and its task still marked verified. Now a failed attempt.
+2. Separate-user mode broke planning and review (they write `.work/`). Now it builds only and says which step to run without it.
+3. A repository with no commit charged every parallel task an attempt. Now built one at a time, no attempt counted.
+4. A renamed protected file, or one with a non-ASCII name, slipped past the scope check. Fixed (`--no-renames`, no quoting).
+5. The agent time limit did not end a step when the agent left a child running. The whole process group is now killed.
+6. Only builders were crash-counted. Reviewers, planners and deciders are now.
+7. A branch named like the loop's own, holding someone's commits, was deleted. It is now renamed to `backup/...`.
+8. `*_PASSWORD`, `*_SECRET`, `*_API_KEY` and token-file names passed with a matching prefix. Now only when named exactly.
+9. After a separate-user run, `wk` from a subfolder could not find the checkout. Fixed.
+10. Spend of an agent killed at its time limit is not counted. Recorded as a limit in `design.md`; not fixed.
+
+It found shadow mode, the builder crash count, the absence of nested locks and the atomic write sound, and could not
+make the stale-lock takeover fail in 150 multi-process rounds (a narrow race remains possible; in `design.md`).
+
+### A reader with fresh eyes on the definition of done
+
+Before the merge's tasks were verified, a fresh agent that saw none of the session read only
+`.work/merge-outcome-kit.json` and the files it names. It found, among others: the separate-user check passed on a
+machine where the real test is skipped (now both tests must run, and CI runs the gate as root); three requirement
+clauses no assertion backed (assertions added); six tests no requirement claimed (requirements extended, two added);
+and no requirement about retiring outcome-kit (now the owner's decision D1 there). The step is now in the `work`
+skill for complex work. The idea is from google/elephant-goldfish-model (Apache-2.0), which publishes no evaluation;
+this one run is the only measurement behind adopting it.
+
+The builder brief gained one sentence from DietrichGebert/ponytail (MIT): reuse what the codebase, the standard
+library or an installed dependency already has before writing new code, and say what was skipped. Its author's
+benchmark (39 tasks, 5 runs each, self-run, harness published; `benchmarks/results/2026-10-07-agentic.md` there)
+reports less code and fewer tokens with it; that was not reproduced here, because it needs live model runs.
+
+Not done: no run against a live model (the two presets, the allowlist with real credentials, a real agent as the
+separate user). `test/live.mjs` is ready for that; it spends, so it waits for the owner.
 
 ## This initiative, run through work-kit itself
 

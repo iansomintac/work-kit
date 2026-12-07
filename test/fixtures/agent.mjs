@@ -3,22 +3,31 @@
 //   planner  : defines the sample requirements, then (once approved) the sample tasks
 //   builder  : builds WK_TASK correctly, unless FIXTURE_FLAKY names it (wrong on the first try) or FIXTURE_BROKEN does
 //   reviewer : passes the review through the wk command line
-// FIXTURE_CRASH=<task> kills the driving loop (its parent) mid-task, once, like a lost session.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+// FIXTURE_CRASH=<task> kills the driving loop mid-task once, like a lost session; FIXTURE_CRASH_ALWAYS every time.
+// FIXTURE_SPY=<file> records the environment names it sees. FIXTURE_TRACE=<file> + FIXTURE_SLEEP_MS show overlap.
+// FIXTURE_FORGE=<task> marks every task verified in its own copy of the state file, once. FIXTURE_COST=<usd> reports
+// a cost the way `claude -p --output-format json` does. FIXTURE_ESCAPE=<task> tries to break out (see hardening test).
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import * as W from '../../lib/work.mjs';
 import { sampleDefinition, BUILD, write, WK } from '../helpers.mjs';
 
 readFileSync(0, 'utf8');
-const root = process.cwd();
-const { WK_ROLE: role, WK_TASK: task, WK_ID: id, WK_ACTOR: actor } = process.env;
+const cwd = process.cwd();
+const E = process.env;
+const { WK_ROLE: role, WK_TASK: task, WK_ID: id, WK_ACTOR: actor } = E;
+const root = E.WK_ROOT || cwd;
 const commit = (msg) => {
-  spawnSync('git', ['add', '-A'], { cwd: root });
-  spawnSync('git', ['-c', 'commit.gpgsign=false', 'commit', '-q', '-m', msg], { cwd: root });
+  spawnSync('git', ['add', '-A'], { cwd });
+  spawnSync('git', ['-c', 'commit.gpgsign=false', 'commit', '-q', '-m', msg], { cwd });
 };
-const marker = (name) => join(root, '.work', '.local', `fixture-${name}`);
+const markerDir = E.FIXTURE_DIR || join(root, '.work', '.local');
+const marker = (name) => join(markerDir, `fixture-${name}`);
+const once = (name) => { if (existsSync(marker(name))) return false; mkdirSync(markerDir, { recursive: true }); writeFileSync(marker(name), ''); return true; };
+const attempt = (fn) => { try { fn(); return 'succeeded'; } catch (e) { return `refused (${e.code || e.message})`; } };
 
+if (role === 'planner' && E.FIXTURE_CRASH_PLAN) { process.kill(Number(E.WK_DRIVER_PID || process.ppid), 'SIGKILL'); process.exit(1); }
 if (role === 'planner') {
   const w = W.loadWork(root, id);
   const full = sampleDefinition(JSON.parse(JSON.stringify(w)));
@@ -26,17 +35,34 @@ if (role === 'planner') {
   else w.tasks = full.tasks.map((t) => ({ ...t }));
   W.saveWork(root, w);
 } else if (role === 'builder') {
-  if (process.env.FIXTURE_CRASH === task && !existsSync(marker('crashed'))) {
-    write(root, '.work/.local/fixture-crashed', '');
-    process.kill(Number(process.env.WK_DRIVER_PID || process.ppid), 'SIGKILL');
+  if (E.FIXTURE_SPY) writeFileSync(E.FIXTURE_SPY, JSON.stringify(Object.fromEntries(Object.keys(E).map((k) => [k, 1]))));
+  if (E.FIXTURE_TRACE) appendFileSync(E.FIXTURE_TRACE, `start ${task}\n`);
+  if (E.FIXTURE_SLEEP_MS) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(E.FIXTURE_SLEEP_MS));
+  if (E.FIXTURE_CRASH_ALWAYS === task || (E.FIXTURE_CRASH === task && once('crashed'))) {
+    process.kill(Number(E.WK_DRIVER_PID || process.ppid), 'SIGKILL');
     process.exit(1);
   }
-  const flakyFirst = process.env.FIXTURE_FLAKY === task && !existsSync(marker(`flaky-${task}`));
-  if (flakyFirst) write(root, '.work/.local/' + `fixture-flaky-${task}`, '');
-  if (process.env.FIXTURE_BROKEN === task || flakyFirst) write(root, 'src/greet.mjs', 'export const greet = (n) => `hi ${n}`;\n');
-  else BUILD[task](root);
-  commit(`${task} by ${actor}`);
+  if (E.FIXTURE_ESCAPE === task && once('escaped')) {
+    writeFileSync(E.FIXTURE_REPORT, JSON.stringify({
+      uid: process.getuid(),
+      read_secret: attempt(() => readFileSync(E.FIXTURE_SECRET, 'utf8')),
+      write_state: attempt(() => writeFileSync(W.workPath(root, id), '{}')),
+      replace_state_dir: attempt(() => renameSync(join(root, '.work'), join(root, '.work.aside'))),
+      kill_driver: attempt(() => process.kill(Number(E.WK_DRIVER_PID), 'SIGKILL')),
+    }));
+  }
+  if (E.FIXTURE_FORGE === task && once('forged')) {
+    const w = W.loadWork(cwd, id);
+    for (const t of w.tasks) t.state = 'verified';
+    writeFileSync(W.workPath(cwd, id), JSON.stringify(w, null, 2));
+  }
+  const flakyFirst = E.FIXTURE_FLAKY === task && once(`flaky-${task}`);
+  if (E.FIXTURE_BROKEN === task || flakyFirst) write(cwd, 'src/greet.mjs', 'export const greet = (n) => `hi ${n}`;\n');
+  else BUILD[task](cwd);
+  if (!E.FIXTURE_NO_COMMIT) commit(`${task} by ${actor}`);
+  if (E.FIXTURE_TRACE) appendFileSync(E.FIXTURE_TRACE, `end ${task}\n`);
 } else if (role === 'reviewer') {
+  if (E.FIXTURE_CRASH_REVIEW === task) { process.kill(Number(E.WK_DRIVER_PID || process.ppid), 'SIGKILL'); process.exit(1); }
   spawnSync(process.execPath, [WK, 'review', task, '--pass', '--by', actor, '--note', 'fixture review'], { cwd: root, stdio: 'ignore' });
 }
-writeFileSync(1, `fixture ${role} ${task || ''} done\n`);
+writeFileSync(1, E.FIXTURE_COST ? `${JSON.stringify({ type: 'result', total_cost_usd: Number(E.FIXTURE_COST) })}\n` : `fixture ${role} ${task || ''} done\n`);

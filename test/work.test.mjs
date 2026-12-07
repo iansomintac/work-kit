@@ -201,6 +201,8 @@ test('the builder packet carries the purpose, the check and a previous failure',
   assert.match(p, /Serves: R1/);
   assert.match(p, /Done when:/);
   assert.match(p, /PREVIOUS ATTEMPT FAILED/);
+  assert.match(p, /reuse what the codebase, the standard library or an installed dependency already has/); // smallest change
+  assert.match(p, /anything you skipped and any risk/);
 });
 
 test('the published schema and types agree with the library (no drift)', async () => {
