@@ -20,12 +20,12 @@ that make no model call). **Measured** = a command run here; **projected** = Cla
 | Prevents false completion | pass | All tasks verified but an acceptance check failing → not done, `next` says `gap`; CI `integrity` rejects hand-marked state, a swapped check and an unreconciled done |
 | Reconciles unfinished goals | pass | `reconcile` re-runs every must acceptance; the gap is closed by a new traced task, then done |
 | No long-running chat is the sole continuation | pass | `next()` is a pure function of the committed file; the loop is restartable; the Stop hook, `wk run`, a new session or the Yunagi service can each continue |
-| The tests can fail | pass | `tools/mutation.mjs`: 39/39 deliberate rule breaks caught (16 at the first acceptance, 23 added with the hardening below) |
+| The tests can fail | pass | `tools/mutation.mjs`: 40/40 deliberate rule breaks caught (16 at the first acceptance, 24 added with the hardening below) |
 | Migration from 0.1 | pass | v0.1 setup run into a throwaway home, then `install --claude`: old block replaced in place, the user's own text kept, plugin now 0.2.0, second run changes nothing |
 | Owner accepts | **open** | R12 below: waiting on Ian |
 
-Suite: `node --test test/*.test.mjs` → 65 tests, 65 pass, 0 fail, 0 skipped (39 at the first acceptance; 26 added with
-the hardening below). Mutation run: 39/39. `wk check --rerun` (both initiatives, every check re-run): passes, 4 min 17 s.
+Suite: `node --test test/*.test.mjs` → 66 tests, 66 pass, 0 fail, 0 skipped (39 at the first acceptance; 27 added with
+the hardening below). Mutation run: 40/40. `wk check --rerun` (both initiatives, every check re-run): passes, 4 min 28 s.
 
 ## Efficiency against v0.1
 
@@ -146,3 +146,18 @@ the owner's look, and 12 traced tasks. What happened:
   reopen per task for an agent, then the owner), and T10 was reopened with that reason.
 - Open for the owner: T12 / R12 (accept or name what is missing), D1 (merge to main and tag a release), D2 (spend on
   one live acceptance run). `wk next` in this repository shows them.
+
+## What the first CI run under root found (same day)
+
+Commit 73a92cc was the first whose CI ran `wk check --rerun` as root, so that the separate-worker-user check (M6.a)
+really runs instead of being skipped. It failed there and passed here: `merge-outcome-kit/T6: check fails now (exit 1)`.
+Reproduced here by running the same test from a copy of the kit inside a folder the worker user cannot enter: the
+scripted agent lived in the checkout, the worker user could not reach it, and each task was charged an attempt for an
+agent that never ran. Two changes, test first:
+
+- The test now runs its scripted agent from a copy any user can read, so it no longer depends on where the checkout is.
+- An agent that cannot be started (not installed, or not runnable by the user it runs as) now stops the run with
+  `the agent could not be started: ...` and counts nothing against the task (new test, new mutant).
+
+`wk check --rerun` also prints the last lines of a check that fails on re-run, so the next CI failure names its cause.
+

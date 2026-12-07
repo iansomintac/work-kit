@@ -38,7 +38,8 @@ export type Role = 'builder' | 'reviewer' | 'planner';
 /**
  * Start one fresh agent in `at.cwd` (the checkout, or a task's own worktree when running in parallel) with `prompt`
  * and `env` (WK_ID, WK_TASK, WK_ROLE, WK_ACTOR, WK_ROOT); resolve when it ends. Resolve to `{cost_usd}` to have the
- * spend recorded against the budget; anything else is ignored.
+ * spend recorded against the budget; anything else is ignored. Reject only when the agent could not be started at all:
+ * the run then stops and nothing is counted against the task.
  */
 export type RunAgent = (role: Role, prompt: string, env: Record<string, string>, at: { cwd: string }) => Promise<{ cost_usd?: number | null } | unknown>;
 /** How checks and the loop's own git run: a clean environment and, in separate-user mode, the worker's ids. */

@@ -130,7 +130,7 @@ function spawnAgent(agent, prompt, env, { cwd, root, base, user }) {
   const preset = PRESETS[agent];
   const argv = preset ? [...preset.argv] : (process.platform === 'win32' ? ['cmd', '/c', agent] : ['sh', '-c', agent]);
   if (agent === 'claude' && env.WK_BUDGET_USD) argv.push('--max-budget-usd', env.WK_BUDGET_USD);
-  return new Promise((done) => {
+  return new Promise((done, fail) => {
     // Its own process group (not on Windows), so the time limit and Ctrl-C reach whatever the agent started too.
     const child = spawn(argv[0], argv.slice(1), { cwd, env: { ...base, ...env, WK_DRIVER_PID: String(process.pid) }, stdio: ['pipe', 'pipe', 'pipe'], detached: process.platform !== 'win32', ...(user || {}) });
     live.add(child);
@@ -140,7 +140,7 @@ function spawnAgent(agent, prompt, env, { cwd, root, base, user }) {
     child.stdout.on('data', (d) => { stdout += d; all += d; });
     child.stderr.on('data', (d) => { all += d; });
     const timer = setTimeout(() => { killTree(child); child.stdout.destroy(); child.stderr.destroy(); end('\n[wk] stopped: the agent reached its time limit'); }, Number(process.env.WK_AGENT_TIMEOUT_MS || 60 * 60 * 1000));
-    const end = (note = '') => {
+    const end = (note = '', unstartable = '') => {
       if (ended) return;
       ended = true;
       live.delete(child);
@@ -148,10 +148,11 @@ function spawnAgent(agent, prompt, env, { cwd, root, base, user }) {
       const logDir = join(W.workDir(root), '.local', 'logs');
       mkdirSync(logDir, { recursive: true });
       writeFileSync(join(logDir, `${env.WK_ACTOR}.log`), all + note);
-      done({ cost_usd: reportedCost(stdout) });
+      if (unstartable) fail(new Error(unstartable)); else done({ cost_usd: reportedCost(stdout) });
     };
-    child.on('error', (e) => end(`\n[wk] could not start the agent: ${e.message}`));
-    child.on('close', () => end());
+    // Not there, or not runnable by this user: that is a set-up problem, not a failed attempt at the task.
+    child.on('error', (e) => end(`\n[wk] could not start the agent: ${e.message}`, e.message));
+    child.on('close', (code) => end('', !preset && (code === 126 || code === 127) ? `${all.trim().split('\n').pop() || 'command not found or not runnable'} (exit ${code})` : ''));
     child.stdin.on('error', () => {});
     child.stdin.end(prompt);
   });

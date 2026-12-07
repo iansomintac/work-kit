@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as W from '../lib/work.mjs';
@@ -309,6 +309,17 @@ test('live harness: refuses a real agent without WK_LIVE=1; its plumbing passes 
   assert.deepEqual(res.tasks, ['T0:verified', 'T1:verified', 'T2:verified']);
 });
 
+test('an agent that cannot be started stops the run and costs the tasks nothing', () => {
+  const dir = sample();
+  const r = wk(dir, ['run', '--agent', '/nonexistent/agent --flag']);
+  assert.equal(r.code, EXIT.stopped, r.out + r.err);
+  assert.match(r.out, /the agent could not be started/);
+  const t0 = W.loadWork(dir, 'greet').tasks[0];
+  assert.equal(t0.attempts ?? 0, 0);
+  assert.equal(t0.run, undefined);
+  assert.notEqual(t0.state, 'parked');
+});
+
 test('wk help names every option wk run reads', () => {
   const help = wk(tempRepo(), ['help']).out;
   const src = readFileSync(WK, 'utf8');
@@ -326,6 +337,11 @@ test('separate worker user: the builder cannot touch state, read the driver\'s f
   writeFileSync(join(priv, 'secret'), 'driver-only');
   const shared = mkdtempSync(join(tmpdir(), 'wk-shared-')); chmodSync(shared, 0o777);
   const report = join(shared, 'escape.json');
+  // The worker must be able to read the agent it is asked to run: this checkout may sit where it cannot go (a CI
+  // runner's home), so the scripted agent and what it imports are copied somewhere any user can read.
+  const pub = mkdtempSync(join(tmpdir(), 'wk-agent-')); chmodSync(pub, 0o755);
+  for (const d of ['lib', 'bin', 'test']) cpSync(join(KIT, d), join(pub, d), { recursive: true });
+  const FIXTURE = `"${process.execPath}" "${join(pub, 'test', 'fixtures', 'agent.mjs')}"`;
   const r = wk(dir, ['run', '--agent', FIXTURE, '--worker-uid', '65534'], { env: { FIXTURE_ESCAPE: 'T1', FIXTURE_REPORT: report, FIXTURE_SECRET: join(priv, 'secret'), FIXTURE_DIR: shared } });
   assert.equal(r.code, 0, r.out + r.err);
   const tried = JSON.parse(readFileSync(report, 'utf8'));

@@ -46,6 +46,7 @@ const MUTANTS = {
   'a crashing planner is retried for ever': ['if (work.interrupted >= b.max_attempts) {', 'if (false) {', null, HARD, '^a planner that takes'],
   'the time limit does not end the step': ["killTree(child); child.stdout.destroy(); child.stderr.destroy(); end(", "child.kill('SIGKILL'); if (false) end(", 'bin/wk', HARD, '^an agent that outlives'],
   'a user branch with the loop\'s name is deleted': ['if (!mine.has(b) && ', 'if (false && ', 'lib/driver.mjs', HARD, '^parallel: a branch of yours'],
+  'an agent that cannot start costs the task its attempts': ["catch (e) { return { error: e.message }; }", "catch (e) { log(e.message); return {}; }", 'lib/driver.mjs', HARD, 'cannot be started'],
   'secret-looking names pass': ['(TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIALS?|API_?KEY)(_FILE)?$/i', 'TOKEN$/', null, HARD, '^secret-looking'],
   'a worktree that cannot be made charges the task': ["save((x) => { delete x.tasks.find((y) => y.id === j.task).run; });\n        continue;", "save((x) => W.verify(x, j.task, { cwd: root, by: 'wk', result: { ok: false, reason: 'no worktree', human: false, ev: { ok: false } } }));\n        continue;", 'lib/driver.mjs', HARD, 'no commit yet'],
 };
