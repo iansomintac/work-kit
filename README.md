@@ -1,38 +1,49 @@
 # work-kit
 
-A working method for Claude Code: plan the work, hand each step to a helper, have a separate checker decide when it is done, and keep hygiene hooks around it.
+One method for taking an authorized request to a verified outcome, the same in Claude Code, Codex and Yunagi Hours:
+define done, derive only the work that serves it, let checks (not agents) decide what is finished, and keep the state
+in the repository so any session, or no session, can carry it on.
 
-Before installing at work, check your employer's rules on third-party Claude Code plugins.
+Before installing at work, check your employer's rules on third-party plugins.
 
 ## Start
 
 ```
 git clone https://github.com/iansomintac/work-kit.git ~/work-kit
-claude plugin marketplace add ~/work-kit && claude plugin install work-kit@work-kit --scope user
-node ~/work-kit/setup/setup.mjs
+node ~/work-kit/install/install.mjs --claude      # Claude Code, every project on this computer
+node ~/work-kit/install/install.mjs --codex       # Codex, the same
+node ~/work-kit/install/install.mjs --project . --ci   # a repository: AGENTS.md block, CLAUDE.md import, CI gate
 ```
 
-## What the kit holds
+`--dry-run` shows what would be written. Re-running is safe. Upgrading from 0.1: `docs/migration.md`.
 
-- 13 skills (planning, spec writing, test-first building, debugging, verification, running a plan with helpers, a note-keeping brain).
-- 5 agents (checker, implementer, plan-writer, final-reviewer, research).
-- 12 hooks (scripts, registered on 7 events) that keep helper replies short, nudge toward delegating, check commits and skill files, cap parallel workers, gate agent models, and keep the progress state across a compaction.
+## Use
 
-## Where state goes
+Simple change: nothing to set up; make it, run the check that proves it, report the command and result.
 
-- Per project: `.kit/` (progress, step, runs, resume). It is added to that project's `.git/info/exclude`, so it never reaches a commit.
-- The brain: the plugin data folder, outside every project.
+Bigger:
 
-## Defaults to edit
+```
+wk new login-limit --intent "limit failed logins to 5 per minute and tell the user" [--tier complex]
+# write asks, requirements (with acceptance checks) and traced tasks in .work/login-limit.json (the `work` skill)
+wk validate          # every ask covered, every requirement testable and covered, every task justified
+wk next              # what to do now: start T1, verify, reconcile, ask the owner ...
+wk run --agent codex # or claude, or any command: one fresh agent per step until done or the owner is needed
+wk check --rerun     # in CI: state must be backed by evidence and still pass
+```
 
-`setup/setup.mjs` writes two things into your `~/.claude/`. Read both and change what does not suit you.
+## What is in it
 
-- A work-kit block in `~/.claude/CLAUDE.md` (source: `setup/CLAUDE.md`). Setup keeps only that block, between its markers, and leaves the rest of the file alone.
-- Two env values in `~/.claude/settings.json` (source: `setup/settings-defaults.json`): `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` is 40 and `CLAUDE_STOP_AT_TOKENS` is 400000. Both are tuned for a context window of about 1M tokens; the first is a percentage of the window (compaction starts at 40% full), so only the second needs lowering for a smaller window. The worker-cap hook asks for `isolation: "worktree"` on implementers; it lets them through when the project folder is not a git repository.
+- `AGENTS.md`: the method (the one copy; Claude Code imports it, Codex reads it).
+- `skills/`: `work` (the method in full), test-driven-development, systematic-debugging,
+  verification-before-completion, brainstorming. Agent Skills format; both tools load them from this one plugin.
+- `agents/`: implementer, reviewer, research.
+- `bin/wk`, `lib/`: the contract (`work.mjs`), the continuation loop (`driver.mjs`), push safety.
+- `hooks/hooks.json`: three hooks - session start shows status, stop continues unfinished work, push safety.
+- `schemas/`, `contracts/`: the state file's JSON Schema and TypeScript types, for other tools such as Yunagi Hours.
+- `docs/`: `design.md` (contracts), `assessment.md` (what changed and why, with evidence), `inventory.md`,
+  `yunagi-integration.md`, `migration.md`, `evidence/` (acceptance results).
+- `extras/brain/`: the 0.1 note-keeping brain, opt-in.
 
-## Left out in phase 1
-
-- The look-ahead step and the ledger-add step.
-- Three skills under non-commercial licenses.
-- The gates that only make sense in a cloud session.
-- The source repository's rule about installing packages.
+Node 20+, no dependencies. Tests: `npm test`; with the Claude Code and Codex CLIs installed, `npm run conformance`
+also checks installation and discovery on both (no model calls); `npm run mutation` proves the tests can fail.

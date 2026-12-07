@@ -19,6 +19,7 @@ const HELP = `wk: work-kit (schema ${W.SCHEMA})
   wk start <task> [--by <actor>]     claim a task (refused if unjustified or dependencies are unverified)
   wk verify <task>                   run the task's check here and record evidence
   wk review <task> --pass|--fail --by <actor> [--note <text>]   independent review (not the builder)
+  wk reopen <task> --why "<cause found and fixed>" [--by <actor>]   a parked task, once (then the owner)
   wk approve <requirements|task|acceptance-id> --by <owner>
   wk decide <D> [--question <q>] [--kind <kind>] [--choice <c>] [--by <actor>] [--why <text>]
   wk cost [--task <t>] [--usd <n>] [--tokens <n>]
@@ -169,6 +170,7 @@ async function main(argv) {
       return v.ok ? 0 : 1;
     }
     case 'review': mutate(r, opt, (w) => W.review(w, pos[0], { by: opt.by || process.env.WK_ACTOR, pass: !!opt.pass && !opt.fail, note: opt.note || '' })); out(`${pos[0]}: reviewed`); return 0;
+    case 'reopen': mutate(r, opt, (w) => W.reopen(w, pos[0], { by: opt.by || process.env.WK_ACTOR || 'agent', why: opt.why })); out(`${pos[0]}: reopened`); return 0;
     case 'approve': mutate(r, opt, (w) => W.approve(w, pos[0], { by: opt.by })); out(`${pos[0]}: approved by ${opt.by}`); return 0;
     case 'decide': mutate(r, opt, (w) => W.decide(w, pos[0], { question: opt.question, choice: opt.choice ?? null, kind: opt.kind, by: opt.by || process.env.WK_ACTOR || 'agent', why: opt.why || '' })); out(`${pos[0]}: recorded`); return 0;
     case 'cost': mutate(r, opt, (w) => W.addCost(w, { task: opt.task || null, usd: opt.usd ?? null, tokens: opt.tokens ?? null, by: opt.by || 'agent' })); out('cost recorded'); return 0;

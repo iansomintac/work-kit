@@ -1,0 +1,912 @@
+{
+  "schema": "work-kit/work@1",
+  "id": "universal-standard",
+  "intent": "Evolve work-kit into one adaptive, outcome-driven, reliably enforced development workflow across Claude Code, Codex and Yunagi Hours, with work-kit as the canonical source of the methodology (Ian, 2026-12-07).",
+  "tier": "complex",
+  "status": "active",
+  "owner": "ian",
+  "base": "c2936e80b323c42424394006127d17b683589a5a",
+  "asks": [
+    {
+      "id": "A1",
+      "text": "Complete work-kit component inventory",
+      "covered_by": [
+        "R1"
+      ]
+    },
+    {
+      "id": "A2",
+      "text": "Evidence-based assessment of what works, what is redundant and what is missing (incl. the seven conventions)",
+      "covered_by": [
+        "R2"
+      ]
+    },
+    {
+      "id": "A3",
+      "text": "Minimum necessary future-state configuration",
+      "covered_by": [
+        "R3"
+      ]
+    },
+    {
+      "id": "A4",
+      "text": "Revised shared instructions and skills; one canonical provider-neutral source (AGENTS.md)",
+      "covered_by": [
+        "R4"
+      ]
+    },
+    {
+      "id": "A5",
+      "text": "Claude Code and Codex installation and integration mechanisms",
+      "covered_by": [
+        "R5"
+      ]
+    },
+    {
+      "id": "A6",
+      "text": "Shared execution and verification contracts",
+      "covered_by": [
+        "R6"
+      ]
+    },
+    {
+      "id": "A7",
+      "text": "Yunagi Hours integration interface",
+      "covered_by": [
+        "R7"
+      ]
+    },
+    {
+      "id": "A8",
+      "text": "Cross-platform conformance tests",
+      "covered_by": [
+        "R8"
+      ]
+    },
+    {
+      "id": "A9",
+      "text": "Migration plan for existing projects",
+      "covered_by": [
+        "R9"
+      ]
+    },
+    {
+      "id": "A10",
+      "text": "Demonstrated acceptance results, with efficiency measured against the existing workflow",
+      "covered_by": [
+        "R10"
+      ]
+    },
+    {
+      "id": "A11",
+      "text": "Detect missing requirements, reject unjustified work, enforce dependencies, recover from interruption, prevent false completion, reconcile unfinished goals; no long-running chat as the sole continuation",
+      "covered_by": [
+        "R11"
+      ]
+    },
+    {
+      "id": "A12",
+      "text": "Work-kit is complete when the same methodology reliably takes requests to verified completion (owner judges)",
+      "covered_by": [
+        "R12"
+      ]
+    },
+    {
+      "id": "A13",
+      "text": "Do not merge, publish a release, modify live Yunagi infrastructure, change repository permissions or introduce paid services",
+      "excluded": "a constraint on how the work is done, enforced by owner-only decision kinds (merge-default-branch, publish, deploy, permissions, spend), not a deliverable"
+    }
+  ],
+  "authority": {
+    "owner_only": [
+      "spend",
+      "deploy",
+      "publish",
+      "merge-default-branch",
+      "delete",
+      "look",
+      "scope",
+      "permissions"
+    ],
+    "agent_may": [
+      "approve-requirements"
+    ]
+  },
+  "budget": {
+    "max_attempts": 2,
+    "max_cost_usd": null,
+    "max_iterations": 40
+  },
+  "scope": {
+    "allow": []
+  },
+  "requirements": [
+    {
+      "id": "R1",
+      "must": true,
+      "text": "docs/inventory.md lists every v0.1 component with its fate, and the v0.2 components",
+      "accept": [
+        {
+          "id": "R1.a",
+          "run": "grep -q '^## v0.1 components and what happened to each' docs/inventory.md && grep -q '^## v0.2 components' docs/inventory.md"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R2",
+      "must": true,
+      "text": "docs/assessment.md covers what works, failed, is redundant, the seven conventions and the enforcement mechanisms, with evidence",
+      "accept": [
+        {
+          "id": "R2.a",
+          "run": "for h in 'What works' 'What failed or is missing' 'What is redundant' 'The seven conventions' 'Enforcement'; do grep -q \"^## $h\" docs/assessment.md || exit 1; done"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R3",
+      "must": true,
+      "text": "One plugin root with 5 skills, 3 agents and 3 hook events, described in docs/design.md",
+      "accept": [
+        {
+          "id": "R3.a",
+          "run": "node -e \"const h=require('./hooks/hooks.json').hooks,p=require('./.claude-plugin/plugin.json');process.exit(Object.keys(h).length===3&&p.agents.length===3&&require('fs').readdirSync('skills').length===5?0:1)\" && grep -q '^## Shape' docs/design.md"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R4",
+      "must": true,
+      "text": "AGENTS.md holds the only copy of the method; CLAUDE.md imports it; the work skill carries the full loop",
+      "accept": [
+        {
+          "id": "R4.a",
+          "run": "grep -q 'work-kit:method start' AGENTS.md && test \"$(cat CLAUDE.md)\" = '@AGENTS.md' && grep -q 'understand intent' skills/work/SKILL.md"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R5",
+      "must": true,
+      "text": "Installers put the same method, skills, roles and hooks into Claude Code and Codex, idempotently, migrating 0.1",
+      "accept": [
+        {
+          "id": "R5.a",
+          "run": "node --test test/platforms.test.mjs 2>&1 | grep -q '^# fail 0'"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R6",
+      "must": true,
+      "text": "The execution and verification contracts are implemented once (lib/work.mjs), documented (design.md) and typed (schemas, contracts)",
+      "accept": [
+        {
+          "id": "R6.a",
+          "run": "node --test test/work.test.mjs 2>&1 | grep -q '^# fail 0' && grep -q '^## Verification contract' docs/design.md"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R7",
+      "must": true,
+      "text": "Yunagi Hours can drive work through the library API with its own agent launcher",
+      "accept": [
+        {
+          "id": "R7.a",
+          "run": "node --test --test-name-pattern='Yunagi Hours path' test/conformance.test.mjs 2>&1 | grep -q '^# pass 1' && grep -q '^## Interface' docs/yunagi-integration.md"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R8",
+      "must": true,
+      "text": "The same initiative reaches the same verified end state through the process, in-process and in-session drivers",
+      "accept": [
+        {
+          "id": "R8.a",
+          "run": "node --test test/conformance.test.mjs 2>&1 | grep -q '^# fail 0'"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R9",
+      "must": true,
+      "text": "docs/migration.md covers 0.1 users, existing projects and Yunagi Hours",
+      "accept": [
+        {
+          "id": "R9.a",
+          "run": "for h in 'From work-kit 0.1' 'An existing project' 'Yunagi Hours'; do grep -q \"^## $h\" docs/migration.md || exit 1; done"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R10",
+      "must": true,
+      "text": "Acceptance results with measured efficiency against v0.1",
+      "accept": [
+        {
+          "id": "R10.a",
+          "run": "grep -q '^## Efficiency against v0.1' docs/evidence/2026-12-07-acceptance.md && grep -q '^## Acceptance results' docs/evidence/2026-12-07-acceptance.md"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R11",
+      "must": true,
+      "text": "Every enforcement rule is protected by a test that fails when the rule is broken",
+      "accept": [
+        {
+          "id": "R11.a",
+          "run": "node tools/mutation.mjs 2>&1 | grep -q '14/14 mutations caught'"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R12",
+      "must": true,
+      "text": "The owner accepts work-kit 0.2 as the standard",
+      "accept": [
+        {
+          "id": "R12.look",
+          "human": "Ian reads docs/evidence/2026-12-07-acceptance.md and the PR, and accepts or names what is missing"
+        }
+      ],
+      "gap": true
+    }
+  ],
+  "approval": {
+    "by": "agent",
+    "at": "2026-12-07T08:38:53.077Z",
+    "hash": "b9c346746a4364ff0d0f5a256e02cf8a0a3bad73e477e0751778f10bfe5072cc"
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Deliver R1",
+      "traces": [
+        "R1"
+      ],
+      "depends": [],
+      "files": [
+        "docs/inventory.md"
+      ],
+      "verify": {
+        "accept": "R1.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:24.182Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "grep -q '^## v0.1 components and what happened to each' docs/inventory.md && grep -q '^## v0.2 components' docs/inventory.md",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T2",
+      "title": "Deliver R2",
+      "traces": [
+        "R2"
+      ],
+      "depends": [],
+      "files": [
+        "docs/assessment.md"
+      ],
+      "verify": {
+        "accept": "R2.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:24.410Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "for h in 'What works' 'What failed or is missing' 'What is redundant' 'The seven conventions' 'Enforcement'; do grep -q \"^## $h\" docs/assessment.md || exit 1; done",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T3",
+      "title": "Deliver R3",
+      "traces": [
+        "R3"
+      ],
+      "depends": [
+        "T4"
+      ],
+      "files": [
+        ".claude-plugin/",
+        "hooks/",
+        "skills/",
+        "agents/",
+        "docs/design.md"
+      ],
+      "verify": {
+        "accept": "R3.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:24.894Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "node -e \"const h=require('./hooks/hooks.json').hooks,p=require('./.claude-plugin/plugin.json');process.exit(Object.keys(h).length===3&&p.agents.length===3&&require('fs').readdirSync('skills').length===5?0:1)\" && grep -q '^## Shape' docs/design.md",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T4",
+      "title": "Deliver R4",
+      "traces": [
+        "R4"
+      ],
+      "depends": [],
+      "files": [
+        "AGENTS.md",
+        "CLAUDE.md",
+        "skills/work/"
+      ],
+      "verify": {
+        "accept": "R4.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:24.638Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "grep -q 'work-kit:method start' AGENTS.md && test \"$(cat CLAUDE.md)\" = '@AGENTS.md' && grep -q 'understand intent' skills/work/SKILL.md",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T5",
+      "title": "Deliver R5",
+      "traces": [
+        "R5"
+      ],
+      "depends": [
+        "T4"
+      ],
+      "files": [
+        "install/install.mjs",
+        "test/platforms.test.mjs"
+      ],
+      "verify": {
+        "accept": "R5.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:25.194Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "node --test test/platforms.test.mjs 2>&1 | grep -q '^# fail 0'",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T6",
+      "title": "Deliver R6",
+      "traces": [
+        "R6"
+      ],
+      "depends": [],
+      "files": [
+        "lib/work.mjs",
+        "schemas/",
+        "contracts/",
+        "docs/design.md"
+      ],
+      "verify": {
+        "accept": "R6.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:36.263Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "node --test test/work.test.mjs 2>&1 | grep -q '^# fail 0' && grep -q '^## Verification contract' docs/design.md",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T7",
+      "title": "Deliver R7",
+      "traces": [
+        "R7"
+      ],
+      "depends": [
+        "T6"
+      ],
+      "files": [
+        "lib/driver.mjs",
+        "docs/yunagi-integration.md"
+      ],
+      "verify": {
+        "accept": "R7.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:37.619Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "node --test --test-name-pattern='Yunagi Hours path' test/conformance.test.mjs 2>&1 | grep -q '^# pass 1' && grep -q '^## Interface' docs/yunagi-integration.md",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T8",
+      "title": "Deliver R8",
+      "traces": [
+        "R8"
+      ],
+      "depends": [
+        "T6",
+        "T7"
+      ],
+      "files": [
+        "test/conformance.test.mjs",
+        "test/fixtures/agent.mjs"
+      ],
+      "verify": {
+        "accept": "R8.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:38.630Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "node --test test/conformance.test.mjs 2>&1 | grep -q '^# fail 0'",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T9",
+      "title": "Deliver R9",
+      "traces": [
+        "R9"
+      ],
+      "depends": [],
+      "files": [
+        "docs/migration.md"
+      ],
+      "verify": {
+        "accept": "R9.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:44.339Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "for h in 'From work-kit 0.1' 'An existing project' 'Yunagi Hours'; do grep -q \"^## $h\" docs/migration.md || exit 1; done",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T10",
+      "title": "Deliver R10",
+      "traces": [
+        "R10"
+      ],
+      "depends": [
+        "T5",
+        "T8",
+        "T11"
+      ],
+      "files": [
+        "docs/evidence/2026-12-07-acceptance.md"
+      ],
+      "verify": {
+        "accept": "R10.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:36:02.158Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "grep -q '^## Efficiency against v0.1' docs/evidence/2026-12-07-acceptance.md && grep -q '^## Acceptance results' docs/evidence/2026-12-07-acceptance.md",
+          "ok": false,
+          "exit": 2,
+          "out_sha256": "f6e4ec46f0ee7bfc21342257e69378c4cf6c597426e57d86e45c4ebf5c33d909",
+          "tail": "grep: docs/evidence/2026-12-07-acceptance.md: No such file or directory",
+          "timed_out": false
+        },
+        {
+          "at": "2026-12-07T08:36:02.345Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "grep -q '^## Efficiency against v0.1' docs/evidence/2026-12-07-acceptance.md && grep -q '^## Acceptance results' docs/evidence/2026-12-07-acceptance.md",
+          "ok": false,
+          "exit": 2,
+          "out_sha256": "f6e4ec46f0ee7bfc21342257e69378c4cf6c597426e57d86e45c4ebf5c33d909",
+          "tail": "grep: docs/evidence/2026-12-07-acceptance.md: No such file or directory",
+          "timed_out": false
+        },
+        {
+          "at": "2026-12-07T08:38:53.275Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "grep -q '^## Efficiency against v0.1' docs/evidence/2026-12-07-acceptance.md && grep -q '^## Acceptance results' docs/evidence/2026-12-07-acceptance.md",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "attempts": 0,
+      "last_failure": null,
+      "reopened": 1
+    },
+    {
+      "id": "T11",
+      "title": "Deliver R11",
+      "traces": [
+        "R11"
+      ],
+      "depends": [
+        "T6"
+      ],
+      "files": [
+        "tools/mutation.mjs"
+      ],
+      "verify": {
+        "accept": "R11.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:44.541Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "node tools/mutation.mjs 2>&1 | grep -q '14/14 mutations caught'",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T12",
+      "title": "Put the PR and acceptance evidence in front of the owner",
+      "traces": [
+        "R12"
+      ],
+      "depends": [
+        "T10"
+      ],
+      "files": [
+        "docs/evidence/2026-12-07-acceptance.md"
+      ],
+      "verify": {
+        "accept": "R12.look"
+      },
+      "state": "awaiting",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:38:53.494Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": null,
+          "ok": true
+        }
+      ],
+      "last_failure": null
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D0",
+      "question": "Who approves the requirements of this initiative?",
+      "kind": "reversible",
+      "choice": "The agent, under agent_may: the requirements transcribe the owner's written deliverables and definition of done of 2026-12-07; R12 keeps final acceptance with the owner",
+      "by": "agent",
+      "at": "2026-12-07T08:34:06.349Z",
+      "why": "the request listed them explicitly"
+    },
+    {
+      "id": "D1",
+      "question": "Merge work-kit 0.2 into main and tag a release?",
+      "kind": "merge-default-branch",
+      "choice": null
+    },
+    {
+      "id": "D2",
+      "question": "Spend a few dollars on one live acceptance run (wk run --agent claude and --agent codex on a sample repository)?",
+      "kind": "spend",
+      "choice": null
+    }
+  ],
+  "costs": [],
+  "reconciliations": [],
+  "log": [
+    {
+      "at": "2026-12-07T08:34:06.281Z",
+      "event": "created",
+      "note": "complex"
+    },
+    {
+      "at": "2026-12-07T08:34:06.349Z",
+      "event": "decided",
+      "by": "agent",
+      "note": "D0: The agent, under agent_may: the requirements transcribe the owner's written deliverables and definition of done of 2026-12-07; R12 keeps final acceptance with the owner"
+    },
+    {
+      "at": "2026-12-07T08:34:06.351Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T08:34:24.103Z",
+      "event": "started",
+      "task": "T1",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:24.202Z",
+      "event": "verified",
+      "task": "T1",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:24.352Z",
+      "event": "started",
+      "task": "T2",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:24.432Z",
+      "event": "verified",
+      "task": "T2",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:24.579Z",
+      "event": "started",
+      "task": "T4",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:24.669Z",
+      "event": "verified",
+      "task": "T4",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:24.823Z",
+      "event": "started",
+      "task": "T3",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:24.977Z",
+      "event": "verified",
+      "task": "T3",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:25.117Z",
+      "event": "started",
+      "task": "T5",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:36.056Z",
+      "event": "verified",
+      "task": "T5",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:36.198Z",
+      "event": "started",
+      "task": "T6",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:37.409Z",
+      "event": "verified",
+      "task": "T6",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:37.544Z",
+      "event": "started",
+      "task": "T7",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:38.410Z",
+      "event": "verified",
+      "task": "T7",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:38.568Z",
+      "event": "started",
+      "task": "T8",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:44.105Z",
+      "event": "verified",
+      "task": "T8",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:44.270Z",
+      "event": "started",
+      "task": "T9",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:44.358Z",
+      "event": "verified",
+      "task": "T9",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:44.482Z",
+      "event": "started",
+      "task": "T11",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:36:01.963Z",
+      "event": "verified",
+      "task": "T11",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:36:02.095Z",
+      "event": "started",
+      "task": "T10",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:36:02.173Z",
+      "event": "failed",
+      "task": "T10",
+      "by": "wk",
+      "note": "check failed (exit 2)"
+    },
+    {
+      "at": "2026-12-07T08:36:02.290Z",
+      "event": "started",
+      "task": "T10",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:36:02.359Z",
+      "event": "parked",
+      "task": "T10",
+      "by": "wk",
+      "note": "check failed (exit 2)"
+    },
+    {
+      "at": "2026-12-07T08:38:53.078Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T08:38:53.141Z",
+      "event": "reopened",
+      "task": "T10",
+      "by": "lead",
+      "note": "parked because the loop started it before its file existed; docs/evidence/2026-12-07-acceptance.md now written"
+    },
+    {
+      "at": "2026-12-07T08:38:53.215Z",
+      "event": "started",
+      "task": "T10",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:38:53.293Z",
+      "event": "verified",
+      "task": "T10",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:38:53.434Z",
+      "event": "started",
+      "task": "T12",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:38:53.504Z",
+      "event": "awaiting",
+      "task": "T12",
+      "by": "wk"
+    }
+  ]
+}

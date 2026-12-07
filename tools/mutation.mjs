@@ -17,6 +17,7 @@ const MUTANTS = {
   'scope not enforced': ['if (ok && bad.length)', 'if (false)'],
   'owner-only decisions open to agents': ['if (ownerOnly && !isOwner(work, by)) throw', 'if (false) throw'],
   'builder may review itself': ['if (!by || by === t.builder) throw', 'if (!by) throw'],
+  'reopen without limit': ['if (Number(t.reopened || 0) >= 1 && !isOwner(work, by)) throw', 'if (false) throw'],
   'budget ignored': ['if (b.max_cost_usd != null && spent(work) >= b.max_cost_usd) return', 'if (false) return'],
 };
 const original = readFileSync(FILE, 'utf8');

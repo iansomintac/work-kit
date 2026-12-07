@@ -214,3 +214,37 @@ test('the published schema and types agree with the library (no drift)', async (
   const w = fresh();
   for (const k of schema.required) assert.ok(k in w, `newWork() lacks required ${k}`);
 });
+
+test('an outcome waiting only on the owner\'s acceptance asks the owner instead of inventing work', () => {
+  const dir = tempRepo();
+  const w = fresh();
+  w.requirements[1].accept.push({ id: 'R2.look', human: 'the README reads well' });
+  for (const id of ['T0', 'T1', 'T2']) { W.start(w, id); BUILD[id](dir); W.verify(w, id, { cwd: dir }); }
+  W.reconcile(w, { cwd: dir });
+  const n = W.next(w);
+  assert.equal(n.action, 'ask-owner');
+  assert.deepEqual(n.acceptance, ['R2.look']);
+});
+
+test('a parked task reopens once with a reason; a second reopen needs the owner', () => {
+  const dir = tempRepo();
+  const w = fresh();
+  for (let i = 0; i < 2; i++) { W.start(w, 'T0'); W.verify(w, 'T0', { cwd: dir }); }
+  assert.equal(w.tasks[0].state, 'parked');
+  assert.throws(() => W.reopen(w, 'T0', { by: 'agent' }), /reason/);
+  W.reopen(w, 'T0', { by: 'agent', why: 'debugging round: src/ was never created; fixed the builder' });
+  assert.deepEqual([w.tasks[0].state, w.tasks[0].attempts], ['todo', 0]);
+  for (let i = 0; i < 2; i++) { W.start(w, 'T0'); W.verify(w, 'T0', { cwd: dir }); }
+  assert.throws(() => W.reopen(w, 'T0', { by: 'agent', why: 'again' }), /owner/);
+  W.reopen(w, 'T0', { by: 'ian', why: 'try once more' });
+  assert.equal(w.tasks[0].state, 'todo');
+});
+
+test('status lists every open owner decision, needed by a task or not', () => {
+  const w = fresh();
+  W.decide(w, 'D1', { question: 'merge to main?', kind: 'merge-default-branch' });
+  W.decide(w, 'D2', { question: 'rename later?', kind: 'reversible' });
+  const s = W.summary(w);
+  assert.match(s, /owner decision D1 \(merge-default-branch\): merge to main\?/);
+  assert.doesNotMatch(s, /D2/);
+});

@@ -29,7 +29,7 @@ export type NextAction =
   | { action: 'gap'; reason: string; failing: string[] }
   | { action: 'fix-plan'; reason: string; errors: { code: string; msg: string }[] }
   | { action: 'approve-requirements'; reason: string; owner_only: boolean }
-  | { action: 'ask-owner'; reason: string; decisions: string[]; tasks: string[] }
+  | { action: 'ask-owner'; reason: string; decisions: string[]; tasks: string[]; acceptance?: string[] }
   | { action: 'stop'; reason: string; tasks?: string[]; failing?: string[] };
 export type Role = 'builder' | 'reviewer' | 'planner';
 /** Start one fresh agent with `prompt` and `env` (WK_ID, WK_TASK, WK_ROLE, WK_ACTOR); resolve when it ends. */

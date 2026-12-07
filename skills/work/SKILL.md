@@ -78,7 +78,8 @@ Loop on `wk next`:
 `wk verify` runs the check itself and records commit, exit code and output hash. A failure counts an attempt; the
 second parks the task and blocks its dependants, while independent tasks continue. On a retry the packet carries
 `PREVIOUS ATTEMPT FAILED: <reason>`: change approach. A parked task gets one debugging round
-(`systematic-debugging`) by a fresh agent before going to the owner.
+(`systematic-debugging`) by a fresh agent; if it finds and fixes the cause, `wk reopen <task> --why "<cause>"` restarts
+the task (once; a second reopen is the owner's). Otherwise it goes to the owner.
 
 Unattended: `wk run --agent claude|codex|"<command>"` runs the same loop with one fresh agent per step and stops only
 for the owner, a park or the budget. Killing it loses nothing: run it again.
