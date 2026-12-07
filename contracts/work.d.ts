@@ -8,7 +8,9 @@ export interface Evidence { at: string; by: string; commit: string | null; check
 export interface Task {
   id: string; title: string; detail?: string; traces?: string[]; prereq_for?: string[]; why?: string; depends?: string[];
   needs?: string[]; files?: string[]; review?: boolean; verify: Check; state?: TaskState; attempts?: number;
-  builder?: string; pin?: string; reopened?: number; run?: { by: string; at: string }; interrupted?: number; last_failure?: string | null; evidence?: Evidence[]; reviews?: { at: string; by: string; pass: boolean; note: string }[];
+  builder?: string; pin?: string; reopened?: number; run?: { by: string; at: string }; interrupted?: number;
+  /** the task's check as it stood before any work: failing, at this commit */
+  red?: { at: string; commit: string | null; exit: number | null; ok: false }; last_failure?: string | null; evidence?: Evidence[]; reviews?: { at: string; by: string; pass: boolean; note: string }[];
 }
 export interface Work {
   schema: 'work-kit/work@1'; id: string; intent: string; tier: 'standard' | 'complex'; status: 'active' | 'done' | 'abandoned';
@@ -38,10 +40,11 @@ export type Role = 'builder' | 'reviewer' | 'planner';
 /**
  * Start one fresh agent in `at.cwd` (the checkout, or a task's own worktree when running in parallel) with `prompt`
  * and `env` (WK_ID, WK_TASK, WK_ROLE, WK_ACTOR, WK_ROOT); resolve when it ends. Resolve to `{cost_usd}` to have the
- * spend recorded against the budget; anything else is ignored. Reject only when the agent could not be started at all:
+ * spend recorded against the budget; anything else is ignored. `failed` (a short reason) says the agent itself ended in error; if it changed
+ * nothing, that is not counted against the task. Reject only when the agent could not be started at all:
  * the run then stops and nothing is counted against the task.
  */
-export type RunAgent = (role: Role, prompt: string, env: Record<string, string>, at: { cwd: string }) => Promise<{ cost_usd?: number | null } | unknown>;
+export type RunAgent = (role: Role, prompt: string, env: Record<string, string>, at: { cwd: string }) => Promise<{ cost_usd?: number | null; failed?: string } | unknown>;
 /** How checks and the loop's own git run: a clean environment and, in separate-user mode, the worker's ids. */
 export interface Exec { env?: Record<string, string>; uid?: number; gid?: number }
 export interface DriveOptions {
@@ -51,6 +54,12 @@ export interface DriveOptions {
   /** false = shadow mode: report what would run and what is unmet, change nothing */
   dispatch?: boolean;
   exec?: Exec | null;
+  /** commit the state file after each step (default true) */
+  commit?: boolean;
+  /** also push the branch after each step (default false); the default branch is never pushed */
+  push?: boolean;
+  /** first wait after an agent fails without changing anything (default 10000 ms, doubling, at most 5 min) */
+  retryWaitMs?: number;
 }
 /** code: 0 done, 2 the owner must act, 3 stopped (parked, budget, stuck), 4 another driver holds this initiative. */
 export declare function drive(o: DriveOptions): Promise<{ code: 0 | 2 | 3 | 4; last: NextAction | { action: 'shadow'; would: NextAction; unmet: string[] | null } }>;

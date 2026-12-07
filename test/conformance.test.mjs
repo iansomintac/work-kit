@@ -6,6 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as W from '../lib/work.mjs';
 import { drive } from '../lib/driver.mjs';
@@ -134,4 +135,16 @@ test('a builder inside wk run cannot verify, review or approve its own work', ()
   assert.notEqual(r.code, 0);
   assert.match(r.err, /the driver verifies/);
   assert.equal(W.loadWork(dir, 'greet').tasks[0].attempts ?? 0, 0);
+});
+
+test('the method says talk is not permission to build, routes by kind of request, names every skill and only skills that exist, and stays short', () => {
+  const block = /<!-- work-kit:method start -->([\s\S]*?)<!-- work-kit:method end -->/.exec(readFileSync(join(KIT, 'AGENTS.md'), 'utf8'))[1];
+  assert.match(block, /not permission to build/);
+  const skills = readdirSync(join(KIT, 'skills'));
+  for (const s of skills) assert.ok(block.includes(`\`${s}\``), `the method never names the ${s} skill`);
+  // a hyphenated name in backticks is a skill name: a renamed or removed skill must not linger here
+  for (const [, name] of block.matchAll(/`([a-z]+(?:-[a-z]+)+)`/g)) assert.ok(skills.includes(name), `the method names ${name}, which is not a skill`);
+  for (const kind of ['unclear', 'broken', 'already exists']) assert.ok(block.includes(kind), `no route for "${kind}"`);
+  const words = block.trim().split(/\s+/).length;
+  assert.ok(words <= 520, `the always-loaded method is ${words} words; every session pays for each one`);
 });

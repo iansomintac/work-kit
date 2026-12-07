@@ -28,6 +28,8 @@ const HELP = `wk: work-kit (schema ${W.SCHEMA})
   wk run [--agent claude|codex|"<command>"] [--id <id>]   drive to done or to the owner, one fresh agent per step
          [--parallel <n>]            build up to n independent tasks at once, each in its own git worktree
          [--shadow]                  watch only: print what would run and what is unmet; change nothing
+         [--push] [--no-commit]      the state file is committed after each step; --push also pushes the branch
+                                     (never the default branch), so another machine can continue; --no-commit: neither
          [--env-pass A,B_*]          extra environment names agents and checks may see (also WK_ENV_PASS)
          [--worker-uid <uid>]        run agents and checks as another user (the driver must be root)
   wk abandon --reason <text>
@@ -125,6 +127,13 @@ function reportedCost(stdout) {
   }
   return null;
 }
+/** What the agent itself said went wrong (`claude -p --output-format json` sets is_error), or ''. */
+function reportedError(stdout) {
+  for (const line of String(stdout).trim().split('\n').reverse()) {
+    try { const j = JSON.parse(line); if (j && j.is_error === true) return String(j.result || j.subtype || 'the agent reported an error').slice(0, 200); } catch { /* not JSON */ }
+  }
+  return '';
+}
 
 function spawnAgent(agent, prompt, env, { cwd, root, base, user }) {
   const preset = PRESETS[agent];
@@ -140,7 +149,7 @@ function spawnAgent(agent, prompt, env, { cwd, root, base, user }) {
     child.stdout.on('data', (d) => { stdout += d; all += d; });
     child.stderr.on('data', (d) => { all += d; });
     const timer = setTimeout(() => { killTree(child); child.stdout.destroy(); child.stderr.destroy(); end('\n[wk] stopped: the agent reached its time limit'); }, Number(process.env.WK_AGENT_TIMEOUT_MS || 60 * 60 * 1000));
-    const end = (note = '', unstartable = '') => {
+    const end = (note = '', unstartable = '', failed = '') => {
       if (ended) return;
       ended = true;
       live.delete(child);
@@ -148,11 +157,15 @@ function spawnAgent(agent, prompt, env, { cwd, root, base, user }) {
       const logDir = join(W.workDir(root), '.local', 'logs');
       mkdirSync(logDir, { recursive: true });
       writeFileSync(join(logDir, `${env.WK_ACTOR}.log`), all + note);
-      if (unstartable) fail(new Error(unstartable)); else done({ cost_usd: reportedCost(stdout) });
+      if (unstartable) fail(new Error(unstartable)); else done({ cost_usd: reportedCost(stdout), failed: failed || reportedError(stdout) });
     };
     // Not there, or not runnable by this user: that is a set-up problem, not a failed attempt at the task.
     child.on('error', (e) => end(`\n[wk] could not start the agent: ${e.message}`, e.message));
-    child.on('close', (code) => end('', !preset && (code === 126 || code === 127) ? `${all.trim().split('\n').pop() || 'command not found or not runnable'} (exit ${code})` : ''));
+    child.on('close', (code) => {
+      const said = `${all.trim().split('\n').pop() || 'no output'} (exit ${code})`.slice(0, 200);
+      if (!preset && (code === 126 || code === 127)) end('', said);
+      else end('', '', code ? said : ''); // ended in error: the loop decides whether that was the task's fault
+    });
     child.stdin.on('error', () => {});
     child.stdin.end(prompt);
   });
@@ -174,6 +187,7 @@ async function run(opt) {
   const exec = { env: base, ...(user || {}) };
   const { code, last } = await drive({
     root: r, id: w.id, log: out, exec, dispatch: !shadow, parallel: Number(opt.parallel || process.env.WK_PARALLEL || 1),
+    retryWaitMs: Number(process.env.WK_RETRY_WAIT_MS || 10000), commit: !opt['no-commit'], push: !!opt.push,
     runAgent: (role, prompt, env, at) => spawnAgent(agent, prompt, env, { cwd: at.cwd, root: r, base, user }),
   });
   if (shadow) return 0;
@@ -213,7 +227,13 @@ async function main(argv) {
       return e.length ? 1 : 0;
     }
     case 'packet': out(W.packet(pick(r, opt), pos[0])); return 0;
-    case 'start': mutate(r, opt, (w) => W.start(w, pos[0], { by: opt.by || process.env.WK_ACTOR || 'agent' })); out(`${pos[0]}: doing`); return 0;
+    case 'start': {
+      mutate(r, opt, (w) => W.start(w, pos[0], { by: opt.by || process.env.WK_ACTOR || 'agent' }));
+      const pre = W.runTaskCheck(pick(r, opt), pos[0], { cwd: r }); // is the work needed at all? (outside the write lock)
+      const b = mutate(r, opt, (w) => W.before(w, pos[0], pre, { cwd: r }));
+      out(b.met ? `${pos[0]}: already met (its check passes before any work) -> ${b.state}` : `${pos[0]}: doing${pre.human ? '' : ` (its check fails now: ${pre.reason}; make it pass, then wk verify ${pos[0]})`}`);
+      return 0;
+    }
     case 'verify': {
       const result = W.runTaskCheck(pick(r, opt), pos[0], { cwd: r }); // the slow part, outside the write lock
       const v = mutate(r, opt, (w) => W.verify(w, pos[0], { cwd: r, by: opt.by || 'wk', result }));

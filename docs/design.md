@@ -114,6 +114,9 @@ These came from outcome-kit, the kit a parallel Yunagi Hours session built and r
 | One driver per initiative | `drive()` takes `.work/.local/<id>.run.lock` (a directory, created atomically, holding the pid); a second driver gets exit 4. A dead owner's lock is taken over. Per machine. |
 | No lost updates | Every state change, from the loop or a `wk` command, is `update()`: lock, re-read, change, write. Checks run outside the lock (`runTaskCheck`, `runAcceptance`) and only their result is recorded inside it. |
 | Crashes are counted | `dispatch()` records a builder or reviewer in the file before it is launched. A record still there at the next dispatch means the run was killed: `interrupted` goes up, and at `budget.max_attempts` the task is parked. Planners and deciders are recorded on the initiative the same way (`dispatchPlan()`); at the budget the run stops and says so. |
+| Work that is not needed | Before a builder is started (and when `wk start` is used in a session), the task's check is run. Passing already: recorded as already met, with no agent spent. Failing: kept on the task as `red`, so the later pass is a fix that was seen failing first. |
+| An agent that fails | An agent that ends in error having changed nothing (a usage or rate limit, a lost connection) is not counted against the task. The run waits (`WK_RETRY_WAIT_MS`, default 10 s, doubling, at most 5 min) and tries again; after three in a row it stops and says why. Nothing is parked. |
+| State that travels | After each step the loop commits `.work/<id>.json` (`--no-commit` turns this off). `--push` also pushes the branch, with the driver's own credentials and hooks, never the default branch: a clone on another machine, or a cloud routine starting from a fresh clone, continues from there. |
 | An agent that cannot start | When the agent is not installed or not runnable by the user it runs as, the run stops and says so; nothing is counted against the task. |
 | Time limit | An agent gets `WK_AGENT_TIMEOUT_MS` (default one hour). At the limit its whole process group is killed and the step ends, whatever it left running. Ctrl-C on `wk run` does the same. |
 | Clean environment | Agents and checks started by the loop get an allowlist: a base set (PATH, HOME, locale, proxy and certificate names), `WK_*`, the agent preset's names, and `--env-pass` / `WK_ENV_PASS` (`PREFIX_*` allowed). `GH_*`, `GITHUB_*`, `GIT_*` and names ending like a secret (`TOKEN`, `SECRET`, `PASSWORD`, `CREDENTIALS`, `API_KEY`, with or without `_FILE`) pass only when named exactly; each preset names its own key. `WK_ENV=inherit` turns it off. |
@@ -151,6 +154,10 @@ returns `ask-owner` once nothing else can run. `budget.max_attempts`, `max_cost_
 - Not run against a live model yet: the two presets, the environment allowlist with real credentials, and the
   separate worker user (`test/live.mjs` is the harness; it needs the owner's yes because it spends). Windows names
   are in the allowlist but untested.
+- `wk run` resumes from the file after any kill, but nothing starts it again by itself: a scheduler, the Yunagi Hours
+  service or a cloud routine must. The in-session Stop hook lasts only as long as its session. Neither is durable
+  autonomy on its own.
+- How a real agent ends at a usage limit (a non-zero exit, or `is_error` in its JSON) is assumed, not yet observed.
 - Locks are per machine: two machines driving one branch are stopped by git (the second push is rejected), not by the lock.
 - Parallel builders need git worktrees, so a project whose checks need untracked local files (an installed
   `node_modules`, a `.env`) must build them in the task or stay at `--parallel 1`.

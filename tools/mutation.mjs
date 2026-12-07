@@ -47,6 +47,11 @@ const MUTANTS = {
   'the time limit does not end the step': ["killTree(child); child.stdout.destroy(); child.stderr.destroy(); end(", "child.kill('SIGKILL'); if (false) end(", 'bin/wk', HARD, '^an agent that outlives'],
   'a user branch with the loop\'s name is deleted': ['if (!mine.has(b) && ', 'if (false && ', 'lib/driver.mjs', HARD, '^parallel: a branch of yours'],
   'an agent that cannot start costs the task its attempts': ["catch (e) { return { error: e.message }; }", "catch (e) { log(e.message); return {}; }", 'lib/driver.mjs', HARD, 'cannot be started'],
+  'work that is already done still costs an agent': ['if (b.met) { log(', 'if (false) { log(', 'lib/driver.mjs', HARD, '^work that is already done'],
+  'a check failing before the work is not recorded': ['t.red ||= { at: result.ev.at, commit: result.ev.commit, exit: result.ev.exit ?? null, ok: false };', '', null, HARD, '^a fix is seen failing'],
+  'a failing agent is charged to the task': ['if (ran.failed && stamp(j.cwd) === at) j.idle = ran.failed;', '', 'lib/driver.mjs', HARD, '^an agent that fails without'],
+  'run state is left uncommitted between steps': ['keep(); // what the last step recorded', '// what the last step recorded', 'lib/driver.mjs', HARD, '^wk run commits its state'],
+  'the default branch is pushed': ["if (['main', 'master', remoteHead].includes(branch)) return say(", 'if (false) return say(', 'lib/driver.mjs', HARD, '^wk run commits its state'],
   'secret-looking names pass': ['(TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIALS?|API_?KEY)(_FILE)?$/i', 'TOKEN$/', null, HARD, '^secret-looking'],
   'a worktree that cannot be made charges the task': ["save((x) => { delete x.tasks.find((y) => y.id === j.task).run; });\n        continue;", "save((x) => W.verify(x, j.task, { cwd: root, by: 'wk', result: { ok: false, reason: 'no worktree', human: false, ev: { ok: false } } }));\n        continue;", 'lib/driver.mjs', HARD, 'no commit yet'],
 };

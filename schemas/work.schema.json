@@ -47,7 +47,7 @@
       "files": { "type": "array", "items": { "type": "string" } }, "review": { "type": "boolean" },
       "verify": { "$ref": "#/$defs/check" },
       "state": { "enum": ["todo", "doing", "review", "awaiting", "verified", "failed", "parked"] },
-      "attempts": { "type": "integer" }, "interrupted": { "type": "integer" }, "run": { "type": "object", "properties": { "by": { "type": "string" }, "at": { "type": "string" } } }, "builder": { "type": "string" }, "last_failure": { "type": ["string", "null"] },
+      "attempts": { "type": "integer" }, "interrupted": { "type": "integer" }, "red": { "type": "object" }, "run": { "type": "object", "properties": { "by": { "type": "string" }, "at": { "type": "string" } } }, "builder": { "type": "string" }, "last_failure": { "type": ["string", "null"] },
       "evidence": { "type": "array" }, "reviews": { "type": "array" } } }
   }
 }

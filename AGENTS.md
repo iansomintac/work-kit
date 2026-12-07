@@ -11,9 +11,18 @@ Every authorized implementation request follows one loop, sized to the request:
 understand intent → define done → inspect current state → identify gaps → derive necessary work → validate coverage →
 execute → verify → integrate → reconcile → continue.
 
-Pick the size first; when unsure, take the larger:
+Talking is not permission to build: a question, an idea, a brainstorm or a review changes nothing. Build when asked
+to (fix, add, change, build, finish); routine work inside that request then needs no further permission.
+
+Route by what the request is, and again when it turns out to be something else:
+- unclear what is wanted → `brainstorming`: ask, do not build.
+- something is broken → `systematic-debugging`: reproduce it first; the check that reproduces it is the acceptance.
+- changing what already exists → read how it behaves now, and keep its existing checks passing.
+- writing code → `test-driven-development`; before saying done → `verification-before-completion`.
+
+Then pick the size (unsure: the larger):
 - **Simple** (one obvious change, one session, no open questions): make it, run the check that proves it, say what
-  you ran. No state file, no plan, no ceremony.
+  you ran. No state file, no plan.
 - **Standard** (several steps or files, one goal): `wk new <id> --intent "<request in its own words>"`, then follow
   the `work` skill: requirements with observable acceptance checks, tasks traced to them, `wk next` to proceed.
 - **Complex** (several sessions, several areas, ambiguity, or anything irreversible): `--tier complex`. Acceptance
@@ -28,7 +37,7 @@ Rules that hold at every size:
   `.work/` by hand; CI runs `wk check --rerun` and rejects state without evidence.
 - Do not change a check, a test it runs, or a guard to make it pass. If a check is wrong, say so and stop that task.
 - The builder does not judge its own work: the check `wk verify` runs decides, and tasks marked `review` need a
-  different agent. Run `wk next` after every step; it says what comes next, including after an interrupted session.
+  different agent. Run `wk next` after every step; it says what comes next, also after an interruption.
 - Owner-only decisions (spend, deploy, publish, merging to the default branch, deleting work, look and taste calls,
   scope changes, permissions) are recorded with `wk decide` and wait for the owner; decide everything else yourself,
   log it, and keep working on what does not depend on the answer.

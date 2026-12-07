@@ -20,19 +20,19 @@ that make no model call). **Measured** = a command run here; **projected** = Cla
 | Prevents false completion | pass | All tasks verified but an acceptance check failing → not done, `next` says `gap`; CI `integrity` rejects hand-marked state, a swapped check and an unreconciled done |
 | Reconciles unfinished goals | pass | `reconcile` re-runs every must acceptance; the gap is closed by a new traced task, then done |
 | No long-running chat is the sole continuation | pass | `next()` is a pure function of the committed file; the loop is restartable; the Stop hook, `wk run`, a new session or the Yunagi service can each continue |
-| The tests can fail | pass | `tools/mutation.mjs`: 40/40 deliberate rule breaks caught (16 at the first acceptance, 24 added with the hardening below) |
+| The tests can fail | pass | `tools/mutation.mjs`: 45/45 deliberate rule breaks caught (16 at the first acceptance, 24 added with the hardening below, 5 with the reconciliation) |
 | Migration from 0.1 | pass | v0.1 setup run into a throwaway home, then `install --claude`: old block replaced in place, the user's own text kept, plugin now 0.2.0, second run changes nothing |
 | Owner accepts | **open** | R12 below: waiting on Ian |
 
-Suite: `node --test test/*.test.mjs` → 66 tests, 66 pass, 0 fail, 0 skipped (39 at the first acceptance; 27 added with
-the hardening below). Mutation run: 40/40. `wk check --rerun` (both initiatives, every check re-run): passes, 4 min 28 s.
+Suite: `node --test test/*.test.mjs` → 71 tests, 71 pass, 0 fail, 0 skipped (39 at the first acceptance; 27 added with
+the hardening below). Mutation run: 45/45. `wk check --rerun` (both initiatives, every check re-run): passes, 5 min 35 s.
 
 ## Efficiency against v0.1
 
 | Measure | v0.1 | v0.2 | Kind |
 |---|---|---|---|
 | Plugin instructions in every session | ~1,192 tokens | ~526 tokens | projected (`claude plugin details`) |
-| User-level method block in every session | 3,468 bytes (~870 tokens) | 2,544 bytes (~640 tokens) | measured bytes; tokens ≈ bytes/4 |
+| User-level method block in every session | 3,468 bytes (~870 tokens) | 3,217 bytes (~800 tokens; 2,544 before the routing lines of the reconciliation) | measured bytes; tokens ≈ bytes/4 |
 | Hook processes on each Bash call | 3 (hard-rules 61 ms, delegate-nudge 54 ms, commit-health 51 ms) | 1 (`wk hook pre-tool`, 70 ms) | measured, mean of 20 runs each |
 | Hook processes on each Read/Grep/Agent/Edit call | 1-3, plus a test run after each code edit (edit-tests, up to 60 s) | 0 | measured from hooks.json |
 | Instruction tokens to run a 3-task complex initiative (lead skills + helper roles and their preloaded skills) | ~47k: talk-and-run, RUN-LOOP, brainstorming, writing-plans, subagent-driven-development for the lead; implementer (+TDD, verification) and checker (+verification) per task; plan-writer; final-reviewer | ~4k (~9k with brainstorming): `work` for the lead, implementer per task, planner prompts; checks run by `wk`, not a checker agent | projected from per-component costs |
@@ -160,4 +160,19 @@ agent that never ran. Two changes, test first:
   `the agent could not be started: ...` and counts nothing against the task (new test, new mutant).
 
 `wk check --rerun` also prints the last lines of a check that fails on re-run, so the next CI failure names its cause.
+
+## Reconciliation against the owner's second brief (same day)
+
+`docs/reconciliation.md` compares the brief ("ultimate agentic engineering framework") with what existed, with the
+research behind it. It was written and sent before any change. Four gaps were closed test-first, each with a mutant:
+
+| Gap | Seen as | Now |
+|---|---|---|
+| Talk is not permission to build; route by kind of request | no such rule in the method | six lines in the always-loaded block; a test keeps every skill it names real and the block within 520 words |
+| Work that is not needed | nothing ran a task's check before spending an agent on it | the check runs first: already met costs no agent; otherwise the failing result is kept, so a fix is seen failing, then passing |
+| A failing agent charged to the task | measured: an agent printing "usage limit reached" and exiting 1 gave `TA:parked:2 TB:parked:2 TC:parked:2` | not counted; wait, retry, stop after three in a row; nothing parked |
+| Run state left uncommitted | measured: `git status` after a finished run showed `M .work/greet.json` | committed after each step; `--push` sends the branch (never the default branch); a fresh clone finishes a run killed on another machine |
+
+Not done, and not claimable: any run with a real model. Requirement R18 (the live acceptance set) is in the plan as
+a must, behind decision D2 (spend), so `wk next` on this initiative now ends at the owner for D1, D2 and T12.
 

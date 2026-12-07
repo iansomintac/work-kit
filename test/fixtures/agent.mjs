@@ -7,6 +7,8 @@
 // FIXTURE_SPY=<file> records the environment names it sees. FIXTURE_TRACE=<file> + FIXTURE_SLEEP_MS show overlap.
 // FIXTURE_FORGE=<task> marks every task verified in its own copy of the state file, once. FIXTURE_COST=<usd> reports
 // a cost the way `claude -p --output-format json` does. FIXTURE_ESCAPE=<task> tries to break out (see hardening test).
+// FIXTURE_FAIL=always|<n> ends in error before doing anything (every time, or the first n launches), like an agent
+// at a usage limit.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -27,6 +29,16 @@ const marker = (name) => join(markerDir, `fixture-${name}`);
 const once = (name) => { if (existsSync(marker(name))) return false; mkdirSync(markerDir, { recursive: true }); writeFileSync(marker(name), ''); return true; };
 const attempt = (fn) => { try { fn(); return 'succeeded'; } catch (e) { return `refused (${e.code || e.message})`; } };
 
+if (E.FIXTURE_FAIL) {
+  const n = join(markerDir, 'fixture-fails');
+  const seen = existsSync(n) ? Number(readFileSync(n, 'utf8')) : 0;
+  if (E.FIXTURE_FAIL === 'always' || seen < Number(E.FIXTURE_FAIL)) {
+    mkdirSync(markerDir, { recursive: true });
+    writeFileSync(n, String(seen + 1));
+    process.stderr.write('usage limit reached\n');
+    process.exit(1);
+  }
+}
 if (role === 'planner' && E.FIXTURE_CRASH_PLAN) { process.kill(Number(E.WK_DRIVER_PID || process.ppid), 'SIGKILL'); process.exit(1); }
 if (role === 'planner') {
   const w = W.loadWork(root, id);

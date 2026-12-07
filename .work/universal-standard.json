@@ -95,6 +95,48 @@
       "id": "A13",
       "text": "Do not merge, publish a release, modify live Yunagi infrastructure, change repository permissions or introduce paid services",
       "excluded": "a constraint on how the work is done, enforced by owner-only decision kinds (merge-default-branch, publish, deploy, permissions, spend), not a deliverable"
+    },
+    {
+      "id": "A14",
+      "text": "Before changing anything, produce a concise comparison of these requirements against what we already have in this session, and answer the seven questions",
+      "covered_by": [
+        "R13"
+      ]
+    },
+    {
+      "id": "A15",
+      "text": "A discussion request does not initiate unauthorized implementation; a lightweight router classifies the request and selectively activates the relevant procedures",
+      "covered_by": [
+        "R14"
+      ]
+    },
+    {
+      "id": "A16",
+      "text": "Every mandatory requirement must have a credible implementation and verification path, or verified evidence that it is already satisfied; a bug fix reproduces the problem and verifies its resolution; redundant tasks are detected",
+      "covered_by": [
+        "R15"
+      ]
+    },
+    {
+      "id": "A17",
+      "text": "If a worker stops, distinguish session termination from task completion; retry limits and backoff",
+      "covered_by": [
+        "R16"
+      ]
+    },
+    {
+      "id": "A18",
+      "text": "Driver termination does not abandon managed authorized work; no local-only execution state for managed cross-machine work",
+      "covered_by": [
+        "R17"
+      ]
+    },
+    {
+      "id": "A19",
+      "text": "The revised framework demonstrates measurable efficiency or reliability improvements, compared with native Claude or Codex, without reporting unexecuted experiments as successful",
+      "covered_by": [
+        "R18"
+      ]
     }
   ],
   "authority": {
@@ -264,12 +306,92 @@
         }
       ],
       "gap": true
+    },
+    {
+      "id": "R13",
+      "must": true,
+      "gap": true,
+      "text": "docs/reconciliation.md compares the second brief with what exists: research with its kind of evidence, each capability classified, the 24 final requirements, the seven answers and the justification of every addition",
+      "accept": [
+        {
+          "id": "R13.a",
+          "run": "grep -q '^## 3. The 24 final acceptance requirements' docs/reconciliation.md && grep -q '^## 4. The seven questions' docs/reconciliation.md && grep -q '^| 24 |' docs/reconciliation.md"
+        }
+      ]
+    },
+    {
+      "id": "R14",
+      "must": true,
+      "gap": true,
+      "text": "The always-loaded method says talk is not permission to build, routes by kind of request, names every skill and only skills that exist, and stays within 520 words",
+      "accept": [
+        {
+          "id": "R14.a",
+          "run": "node --test --test-name-pattern='^the method says talk is not permission' test/conformance.test.mjs 2>&1",
+          "expect": "^# pass 1"
+        }
+      ]
+    },
+    {
+      "id": "R15",
+      "must": true,
+      "gap": true,
+      "text": "A task whose check already passes is recorded as already met and no agent is spent on it; otherwise the failing result is recorded, so a fix is seen failing and then passing",
+      "accept": [
+        {
+          "id": "R15.a",
+          "run": "node --test --test-name-pattern='^work that is already done|^a fix is seen failing' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 2"
+        }
+      ]
+    },
+    {
+      "id": "R16",
+      "must": true,
+      "gap": true,
+      "text": "An agent that fails without changing anything is not counted against the task: the run waits, tries again, then stops and says why, parking nothing",
+      "accept": [
+        {
+          "id": "R16.a",
+          "run": "node --test --test-name-pattern='^an agent that fails without changing' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 1"
+        }
+      ]
+    },
+    {
+      "id": "R17",
+      "must": true,
+      "gap": true,
+      "text": "wk run commits its state as it goes so a fresh clone can continue; --push sends the branch and never the default branch",
+      "accept": [
+        {
+          "id": "R17.a",
+          "run": "node --test --test-name-pattern='^wk run commits its state' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 1"
+        }
+      ]
+    },
+    {
+      "id": "R18",
+      "must": true,
+      "gap": true,
+      "text": "The live acceptance set (six cases, three arms, repeated trials, deterministic graders) has been run with real Claude and Codex agents and its results recorded, including cost and time against the tools alone",
+      "accept": [
+        {
+          "id": "R18.a",
+          "run": "grep -q '^| L1 ' docs/evidence/live-acceptance.md"
+        },
+        {
+          "id": "R18.look",
+          "human": "the live results: pass rate, cost and time for each arm"
+        }
+      ]
     }
   ],
   "approval": {
     "by": "agent",
-    "at": "2026-12-07T16:27:33.614Z",
-    "hash": "e11c7f22d1e2ac49fd16866908cf7223a48367dc83ef230aea22e54817aa3ee0"
+    "at": "2026-12-07T17:31:19.201Z",
+    "hash": "870d8cc099eab23c8670d91c5730428807b99146e1bf320808f3163f14889ab7"
   },
   "tasks": [
     {
@@ -702,6 +824,198 @@
         }
       ],
       "last_failure": null
+    },
+    {
+      "id": "T13",
+      "title": "Write the reconciliation",
+      "traces": [
+        "R13"
+      ],
+      "depends": [],
+      "files": [
+        "docs/reconciliation.md"
+      ],
+      "verify": {
+        "accept": "R13.a"
+      },
+      "state": "verified",
+      "pin": "a055b25286d136c210befd35244110ea9ad941d7f6e882771e5fc9c4323fe53c",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T17:31:23.541Z",
+          "commit": "b04b74de3cc0cc3a7335d34cecb0f3a84d97d12b",
+          "check": "grep -q '^## 3. The 24 final acceptance requirements' docs/reconciliation.md && grep -q '^## 4. The seven questions' docs/reconciliation.md && grep -q '^| 24 |' docs/reconciliation.md",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T14",
+      "title": "Talk is not permission; route by kind, in the method block",
+      "traces": [
+        "R14"
+      ],
+      "depends": [
+        "T13"
+      ],
+      "files": [
+        "AGENTS.md",
+        "test/conformance.test.mjs"
+      ],
+      "verify": {
+        "accept": "R14.a"
+      },
+      "state": "verified",
+      "pin": "824b2384ce8b9884bfbd53c2a4ec8111d130c45ef95dc44c49caefca8de80ace",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T17:32:15.077Z",
+          "commit": "b04b74de3cc0cc3a7335d34cecb0f3a84d97d12b",
+          "check": "node --test --test-name-pattern='^the method says talk is not permission' test/conformance.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "30632e182d1045fae90ea552840f1a343452720b0031e69c577f219b93193434",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 99.819035",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T15",
+      "title": "Run the check before the work: already met, or seen failing",
+      "traces": [
+        "R15"
+      ],
+      "depends": [
+        "T13"
+      ],
+      "files": [
+        "lib/work.mjs",
+        "lib/driver.mjs",
+        "bin/wk"
+      ],
+      "verify": {
+        "accept": "R15.a"
+      },
+      "state": "verified",
+      "pin": "a8347988173b8767fda50fd28a6fe9a8bdf4de22d7c472a79459b91fbb5ca1a1",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T17:41:18.169Z",
+          "commit": "b04b74de3cc0cc3a7335d34cecb0f3a84d97d12b",
+          "check": "node --test --test-name-pattern='^work that is already done|^a fix is seen failing' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "6335b0716b67947b47daa12c5d231e1ac580462e24472d27411b2661586a09d3",
+          "tail": "# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 2005.539937",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T16",
+      "title": "Tell a failing agent from a failing task; wait and retry",
+      "traces": [
+        "R16"
+      ],
+      "depends": [
+        "T15"
+      ],
+      "files": [
+        "lib/driver.mjs",
+        "bin/wk"
+      ],
+      "verify": {
+        "accept": "R16.a"
+      },
+      "state": "verified",
+      "pin": "b68e089a73079a92a2e1f3af003eca870024eba18faf449dedb72be31160d962",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T17:41:20.356Z",
+          "commit": "b04b74de3cc0cc3a7335d34cecb0f3a84d97d12b",
+          "check": "node --test --test-name-pattern='^an agent that fails without changing' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "362851c7cb36d9b37439c4b8feb55292a07dfa540c0259f2704f4268deb224f5",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1722.13087",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T17",
+      "title": "Commit run state as it goes; optional push",
+      "traces": [
+        "R17"
+      ],
+      "depends": [
+        "T16"
+      ],
+      "files": [
+        "lib/driver.mjs",
+        "bin/wk"
+      ],
+      "verify": {
+        "accept": "R17.a"
+      },
+      "state": "verified",
+      "pin": "ce939d27cf82da0770de83eaaa83db0033c65a6d22e691550255888748b4585b",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T17:41:22.259Z",
+          "commit": "b04b74de3cc0cc3a7335d34cecb0f3a84d97d12b",
+          "check": "node --test --test-name-pattern='^wk run commits its state' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "4884fa54ba981020c0db96ce412f75c6d6c30efd23ac8ee996f433fbfa3dea11",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 2511.848669",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T18",
+      "title": "Build the live acceptance set against the real tools and run it",
+      "traces": [
+        "R18"
+      ],
+      "depends": [
+        "T17"
+      ],
+      "needs": [
+        "D2"
+      ],
+      "files": [
+        "test/live.mjs",
+        "docs/evidence/live-acceptance.md"
+      ],
+      "verify": {
+        "accept": "R18.a"
+      },
+      "state": "todo"
     }
   ],
   "decisions": [
@@ -722,7 +1036,7 @@
     },
     {
       "id": "D2",
-      "question": "Spend a few dollars on one live acceptance run (wk run --agent claude and --agent codex on a sample repository)?",
+      "question": "Spend on the live acceptance set: six cases, three arms (the tool alone, a session with work-kit, wk run), repeated trials, on Claude and Codex, with a dollar cap you name? Cost is unverified until one trial has been measured",
       "kind": "spend",
       "choice": null
     }
@@ -953,6 +1267,93 @@
       "event": "verified",
       "task": "T11",
       "by": "wk"
+    },
+    {
+      "at": "2026-12-07T17:31:19.202Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T17:31:23.453Z",
+      "event": "started",
+      "task": "T13",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T17:31:23.566Z",
+      "event": "verified",
+      "task": "T13",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T17:32:14.992Z",
+      "event": "started",
+      "task": "T14",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T17:32:15.262Z",
+      "event": "verified",
+      "task": "T14",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T17:41:18.165Z",
+      "event": "started",
+      "task": "T15",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T17:41:20.258Z",
+      "event": "verified",
+      "task": "T15",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T17:41:20.353Z",
+      "event": "started",
+      "task": "T16",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T17:41:22.168Z",
+      "event": "verified",
+      "task": "T16",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T17:41:22.257Z",
+      "event": "started",
+      "task": "T17",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T17:41:24.844Z",
+      "event": "verified",
+      "task": "T17",
+      "by": "wk"
     }
-  ]
+  ],
+  "pins": {
+    "R1.a": "85e3f5982c52bf963d0b59d54cdd035445df237f45a8d231021835173419023e",
+    "R2.a": "7f3329c1f10a35ecf02307bc25baeffc73b9fc9360075f596f514ef7cf193688",
+    "R3.a": "28b24a5d11c953f1c8a2c3c3e44c828cf9fce73bb0818c6e8465320b8c098fae",
+    "R4.a": "11de19ab4ddc551b07b8132e729a9c43ea1197a7300e74a6143353e40665e549",
+    "R5.a": "d9904c0d946b926b0901e55ad31bd6a36bb2ba4328927f6194d0f110b75d2707",
+    "R6.a": "5a9c0e44abd09b312cd2850a9e804f09760abf743a63b6aa304c51e9e4f394da",
+    "R7.a": "3960288a3f925c5b48562dbc9b057ba5bc125144f1628cabe1639a04c4b1e4bd",
+    "R8.a": "83fd54dc3c31ce8d4ee02c2d78d8bd537090a85d8b20e03f900a1f7ebd2f82a1",
+    "R9.a": "c0f4de9a5caee60f74f4b66940445430fa4a2495e197ac6b2e69b28424fc34fb",
+    "R10.a": "4ebd0b001cd8e87a933b508119523d9a0b3fea5b52b7494c83bfc28e70f9ef3c",
+    "R11.a": "8f3a2ed7d659c4d85eddb0d457e242916ef01556e42be0484936fb53a330dc2b",
+    "R12.look": "f2978d464fba3cf885bbc7a75d5c44f7f56cc3987129ae700de74ad5ddd0fc66",
+    "R13.a": "6801c5a574b872f6ffb9111074f4c4d3adcc2770e507ca1c3ae8b4494610a74f",
+    "R14.a": "c8be219eeafa497ea5dbc4f4877f6d282999fbfd60a29c63a0f4c3199a7cd3ca",
+    "R15.a": "3d7bb967695ae2527149ae55b63c4997f5605b65e1e41f4e81e90121e5f7a852",
+    "R16.a": "5a25348de54e4e0b8d3a97711c194f2dd98f728125853ce91958fe7a79d3df29",
+    "R17.a": "1e6a7b98174eb7434bbd1dcd7ed432cc5e9c1db2f8964e91d375db09a4066c61",
+    "R18.a": "581adfb583a780497aead1208528022d77d9948ca27bebbe353505b6e06083bd",
+    "R18.look": "dcba9de7a79c89b8302da6947439fec142df49088bc0fb2b30d9d94404bea587"
+  }
 }

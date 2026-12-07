@@ -69,7 +69,7 @@ Loop on `wk next`:
 
 | next | do |
 |---|---|
-| `start T` / `resume T` | `wk start T`, build (test first for code), commit, then `wk verify T` |
+| `start T` / `resume T` | `wk start T` (it runs the check first: already passing means already met, nothing to build), build (test first for code), commit, then `wk verify T` |
 | `decide D` | a decision a task needs that you may make: choose, `wk decide D --choice ... --why ...`, continue |
 | `review T` | a different agent reads the change and runs `wk review T --pass/--fail --by <name>` |
 | `reconcile` | `wk reconcile`: re-runs every must acceptance check; done only if all pass |
@@ -90,7 +90,9 @@ Unattended: `wk run --agent claude|codex|"<command>"` runs the same loop with on
 for the owner, a park or the budget. Killing it loses nothing: run it again (a task whose builder takes the run down
 twice is parked). `--parallel <n>` builds independent tasks at once, each in its own git worktree. `--shadow` only
 reports what would run and which acceptance checks are unmet. One run per initiative at a time; agents and checks get
-a clean environment (`--env-pass NAME,PREFIX_*` adds names).
+a clean environment (`--env-pass NAME,PREFIX_*` adds names). An agent that fails before changing anything (a usage
+limit, say) costs the task nothing: the run waits, retries, then stops. State is committed after each step; `--push`
+also pushes the branch, so another machine or a scheduled cloud run can continue.
 
 ## 7. Integrate
 
