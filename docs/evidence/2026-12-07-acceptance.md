@@ -197,9 +197,16 @@ scripted agent, as root where it says so. Cost: $0; no model was called.
 | 6 Efficiency | 5 skills, one state file | Unchanged: 5 skills, 3 helper roles, no new store or session; the always-loaded method is still within 520 words. One launch was added to a complex initiative: the plan reviewer |
 | 7 Pilot | One managed case, never run | `test/live.mjs`: six cases, three arms, graders the agent never sees. Dry mode proves each grader fails untouched and spoiled work and passes a right answer, and runs the managed arm and the kill-and-restart on the scripted agent: 18 of 18 ("live pilot"). A real tool is refused without `WK_LIVE=1` and `--ceiling`. Proposal and budget: `docs/pilot.md` |
 
-The plan for this work was itself put through the new rule. Two independent readers failed it (twelve findings, nine then three: weak
-acceptance checks, a check-only task, a decision step missing from the separate-user test); the plan and the test
-were corrected and a third reader passed it. All three reviews are in the state file's log.
+The plan for this work was itself put through the new rule. Two independent readers failed it (twelve findings,
+nine then three: weak acceptance checks, a check-only task, a decision step missing from the separate-user test);
+the plan and the test were corrected and a third reader passed it. Every review is in the state file's log.
+
+The contract also stopped its own author. One correction strengthened an acceptance check (R18.a) that had been
+pinned when work started; `wk check --rerun` failed with "acceptance R18.a changed after work started; the owner
+re-pins". The pinned check was put back and the stronger one added beside it as R18.b (adding is always allowed);
+a fourth reader then failed that check for counting rows over the whole file instead of under each tool's heading,
+and it was fixed again. A fifth reader passed it. Five plan reviews in all: three
+failed, two passed.
 
 An independent reviewer (a fresh session given the diff and told nothing of its merits) then reproduced ten defects
 in these changes. One was serious: under a separate worker user, a worker could leave a named pipe where its result

@@ -428,7 +428,11 @@
       "accept": [
         {
           "id": "R18.a",
-          "run": "f=docs/evidence/live-acceptance.md; grep -q '^## Claude' $f && grep -q '^## Codex' $f || exit 1; for c in L1 L2 L3 L4 L5 L6; do test \"$(grep -Ec \"^\\| $c \\| [ABC] \\| (pass|FAIL) \" $f)\" -ge 2 || exit 1; done; ! grep -q 'not run' $f"
+          "run": "grep -q '^| L1 ' docs/evidence/live-acceptance.md"
+        },
+        {
+          "id": "R18.b",
+          "run": "f=docs/evidence/live-acceptance.md; for t in Claude Codex; do for c in L1 L2 L3 L4 L5 L6; do awk -v t=\"## $t\" -v c=\"$c\" '/^## /{on=($0==t)} on && $0 ~ \"^\\\\| \" c \" \\\\| [ABC] \\\\| (pass|FAIL) \"{n++} END{exit n?0:1}' $f || exit 1; done; done; ! grep -q 'not run' $f"
         },
         {
           "id": "R18.look",
@@ -567,8 +571,8 @@
   ],
   "approval": {
     "by": "agent",
-    "at": "2026-12-07T18:55:36.152Z",
-    "hash": "a4bb0d4218f57884cf25e5e457191307ea0ea4951ef50a57529605b1d1adbe45"
+    "at": "2026-12-07T19:43:31.061Z",
+    "hash": "5574daeeb77ea3fb7870b131469f4ff8e5b9443ee5c2f8a3db22c86f32af121c"
   },
   "tasks": [
     {
@@ -1190,10 +1194,11 @@
         "docs/evidence/live-acceptance.md"
       ],
       "verify": {
-        "accept": "R18.a"
+        "accept": "R18.b"
       },
       "state": "todo",
-      "why": "R18 is the live run itself; nothing else can show live behaviour"
+      "why": "R18 is the live run itself; nothing else can show live behaviour",
+      "detail": "Run the three stages of docs/pilot.md in order, reporting to the owner between them. Copy the rows of each stage's results.md into docs/evidence/live-acceptance.md under the headings \"## Claude\" and \"## Codex\" (the harness writes no headings), with the totals and the A against B and A against C comparison beneath."
     },
     {
       "id": "T19",
@@ -1215,7 +1220,24 @@
       "verify": {
         "accept": "R19.a"
       },
-      "state": "todo"
+      "state": "verified",
+      "pin": "cff2d8346c2a165d3eec9ebb7cef5a45ecb0fabb9b7246b230810f33c787b36e",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T19:24:41.461Z",
+          "commit": "4a248f065f47e9da3ce484beddd3af9350434da1",
+          "check": "node --test --test-name-pattern='^complex work: (each task|a reader)|^a planner writes only|^detects a missing requirement' test/work.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "5b2f893fa169078100e6f2b0b4ba98ab7448bd4913b153e78337235696507895",
+          "tail": "# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 110.989104",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
     },
     {
       "id": "T20",
@@ -1236,7 +1258,24 @@
       "verify": {
         "accept": "R20.a"
       },
-      "state": "todo"
+      "state": "verified",
+      "pin": "1d1203a7376e96f46b1de0474c55691b30478633e649473f69c5dca510a11b13",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T19:24:41.745Z",
+          "commit": "4a248f065f47e9da3ce484beddd3af9350434da1",
+          "check": "node --test --test-name-pattern='^separate worker user|^a reviewer.s verdict|^agents hand results|^agents and checks get an allowlisted environment' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "846ea32386fea714c5ca9fee424e0284e09584f9306b420d840406cb1ceb9bfd",
+          "tail": "# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 3502.556839",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
     },
     {
       "id": "T21",
@@ -1254,7 +1293,24 @@
       "verify": {
         "accept": "R21.a"
       },
-      "state": "todo"
+      "state": "verified",
+      "pin": "1391cb7b7088faafc53acae1c89cd10959be0444f16e25a0d9a38149ef726e1d",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T19:24:58.333Z",
+          "commit": "4a248f065f47e9da3ce484beddd3af9350434da1",
+          "check": "node --test --test-name-pattern='^under a separate worker user' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "cb813ed7d4b55b479342fee1021cf00cf9a3d16bd8696e0f05f4aaf16a5e7823",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 2175.654822",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
     },
     {
       "id": "T22",
@@ -1275,7 +1331,24 @@
       "verify": {
         "accept": "R22.a"
       },
-      "state": "todo"
+      "state": "verified",
+      "pin": "1788c83602ada0ba984de6f28cd7721f2eedd6bf5aa332be79967eed8a680ab9",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T19:24:45.398Z",
+          "commit": "4a248f065f47e9da3ce484beddd3af9350434da1",
+          "check": "node --test --test-name-pattern='^CI on a fresh clone' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "0a1b2b2c163649a351bafb865933a21b17ba7f2fca6e8edccb7a96757a7ae057",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1503.542246",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
     },
     {
       "id": "T23",
@@ -1296,7 +1369,24 @@
       "verify": {
         "accept": "R23.a"
       },
-      "state": "todo"
+      "state": "verified",
+      "pin": "3ec4505bdbd82e04212ebfc982166da6d1590bd5ebb8604132bb220bea4f8fc7",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T19:24:47.069Z",
+          "commit": "4a248f065f47e9da3ce484beddd3af9350434da1",
+          "check": "node --test --test-name-pattern='^a timer that just|^one host drives|^a builder left running|^wk run commits its state|^Ctrl-C on wk run' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "689080f36d80eb330ee858d2a277f9d0ac942f4a02481625f14883636cd130f7",
+          "tail": "# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 11109.376285",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
     },
     {
       "id": "T25",
@@ -1315,7 +1405,24 @@
       "verify": {
         "accept": "R25.a"
       },
-      "state": "todo"
+      "state": "verified",
+      "pin": "92c5cb54a153eaf8496e7e4ead7b807c605b673c1d8683fe58b96800288656f8",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T19:25:00.671Z",
+          "commit": "4a248f065f47e9da3ce484beddd3af9350434da1",
+          "check": "node --test --test-name-pattern='^live pilot' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "26626495ea15a2a9c9a781017986787ebc90f266c65d6ad38c1c9750c2f7154f",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 9333.696204",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
     }
   ],
   "decisions": [
@@ -1669,6 +1776,108 @@
       "event": "plan-reviewed",
       "by": "plan-reviewer-sonnet-3",
       "note": "minor: R18.a counts rows over the whole file, not per tool section; minor: T18 reaches T19-T22 only through T25; minor: tasks name one accept id each, the rest are re-checked at reconcile"
+    },
+    {
+      "at": "2026-12-07T19:24:41.370Z",
+      "event": "plan-reviewed",
+      "by": "plan-reviewer-sonnet-3",
+      "note": "same plan as reviewed; recorded again now that a review also holds the requirements it was read against"
+    },
+    {
+      "at": "2026-12-07T19:24:41.453Z",
+      "event": "started",
+      "task": "T19",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T19:24:41.661Z",
+      "event": "verified",
+      "task": "T19",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T19:24:41.738Z",
+      "event": "started",
+      "task": "T20",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T19:24:45.319Z",
+      "event": "verified",
+      "task": "T20",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T19:24:45.392Z",
+      "event": "started",
+      "task": "T22",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T19:24:46.987Z",
+      "event": "verified",
+      "task": "T22",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T19:24:47.063Z",
+      "event": "started",
+      "task": "T23",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T19:24:58.248Z",
+      "event": "verified",
+      "task": "T23",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T19:24:58.325Z",
+      "event": "started",
+      "task": "T21",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T19:25:00.594Z",
+      "event": "verified",
+      "task": "T21",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T19:25:00.663Z",
+      "event": "started",
+      "task": "T25",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T19:25:10.073Z",
+      "event": "verified",
+      "task": "T25",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T19:34:10.429Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T19:43:21.391Z",
+      "event": "plan-rejected",
+      "by": "plan-reviewer-sonnet-4",
+      "note": "R18.b counts rows over the whole file, so it can pass with no Codex run; T18 verifies only the old weak R18.a; T18 does not say the result rows are copied under the two headings"
+    },
+    {
+      "at": "2026-12-07T19:43:31.061Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T19:44:09.752Z",
+      "event": "plan-reviewed",
+      "by": "plan-reviewer-sonnet-5",
+      "note": "minor: R18.b passes on arm A rows alone or on all-FAIL rows, which the owner's look covers; minor: stage 1 'not run' rows must be left out or replaced by stage 2's when copied"
     }
   ],
   "pins": {
@@ -1690,14 +1899,31 @@
     "R16.a": "5a25348de54e4e0b8d3a97711c194f2dd98f728125853ce91958fe7a79d3df29",
     "R17.a": "1e6a7b98174eb7434bbd1dcd7ed432cc5e9c1db2f8964e91d375db09a4066c61",
     "R18.a": "581adfb583a780497aead1208528022d77d9948ca27bebbe353505b6e06083bd",
-    "R18.look": "dcba9de7a79c89b8302da6947439fec142df49088bc0fb2b30d9d94404bea587"
+    "R18.look": "dcba9de7a79c89b8302da6947439fec142df49088bc0fb2b30d9d94404bea587",
+    "R19.a": "314df1ba6fd2ca337d04a3ac0caa42fc731eb53135a758fc6aac3e1b65122d84",
+    "R19.b": "9484b8d828069ccf1cc27f62bec0f110d9190c083d6d1279cc8cf6ef5a10b335",
+    "R19.c": "88ee2b4916f56d5072c69635ea60dfa6c08d86520761691dd58c9654aa399ce1",
+    "R20.a": "7a334170a56c1d1cba4c87bee7e5068ff55e4c58d8aeaac03ad1884d4961467c",
+    "R20.b": "fcfc5916902782298fc07d82156818f4a18da77a729a9dd5fd25443b05809bae",
+    "R21.a": "33057c62bb75c595f2ca4aea6d6088b0aa8e819b3bb8dde544fed91c819869a3",
+    "R22.a": "fe3c94cb16f3716bbe794088d54b4714888edeb6ffd5d6b3213f8be913f066d1",
+    "R22.b": "226603c84f27388b4e99b461c71f8de1a97fc147aa96d70eae7e6ccff588798b",
+    "R22.c": "10a6a35c4a4df1e38b38c79ac1ad12d5fc46ea78e760ca5f3191d5b222412b6d",
+    "R22.d": "7ce64451c59086eb9cc126e70215eee9767e00d4063cf4df7b2bbf822a21223c",
+    "R23.a": "5bd61b6b2a63ba15fb336bac0b8f6c6054e04caee28a3082a519d74f4ea6c7b2",
+    "R23.b": "f86b7a046c63046c925b7f5c71ca44d3705a634ffa33d71f5bc28fe2a2edbca3",
+    "R24.a": "8a986700df0dd87335722450e04d2a150efac5ecbf873d0cee1ba6262402eee4",
+    "R24.b": "16518a836308276760f394ebc5f668d5e10ad599592891aca44b5d6c4c65cc8c",
+    "R24.c": "2815449f0eac22972185c82a1a160496a29c16e54015145ef7d07cf9e5257bfb",
+    "R25.a": "afaf40dea1bdecf6462ce18e97e66fd209cdd3c53f07923d2c898e4cb5885e3f",
+    "R25.b": "4fc1ae7d4150983d6ebd0c025a3b44e41a7b3d34b6534f7c2960520d6b0700b4"
   },
   "plan_review": {
-    "by": "plan-reviewer-sonnet-3",
-    "at": "2026-12-07T18:56:29.675Z",
+    "by": "plan-reviewer-sonnet-5",
+    "at": "2026-12-07T19:44:09.749Z",
     "pass": true,
     "findings": [],
-    "hash": "8d6f308db78acc0694919f90859a4be5168d2ec69a133d4770927b2b3f87d6a3",
+    "hash": "670d7252e4a1776d16c25e810e397066cb1bcd7e69f2468fdf62361733557bf3",
     "reviewed": {
       "T1": "b8426809c98a8fb4977318af2a64c23a87b2a2a35d15e6df7e644a97453a630b",
       "T2": "ab2f90bf1dbf9e693a8e2c9f5da3699826e7023677c518cd662d8c126afd0301",
@@ -1716,13 +1942,14 @@
       "T15": "e38a2ebbbd6d5fefb7d53bca126904f1c21cc070a84a6896360a0acb92d0f57f",
       "T16": "223d974846eb455438f774fd8b865ec727272ddb904c35a73eef0e929d661778",
       "T17": "25dd7c519ec7c14bce1127320bb5d5749839592c90f6a472acf305be49154001",
-      "T18": "55d286fb1306a4540082f867d0b8411f3b8120e102a26414818c53ddbc2a07f6",
+      "T18": "4bcb075832ae481a045f775601ee904d56e38b370bcbc2f7fb767455da14404a",
       "T19": "0ae78ed307a6db491ee766dcff220ac587fd4b9cf00a2bd5c7716b4f8c0ffa6e",
       "T20": "07dff217bbb9325c9dcc1aafdfeba5a9093889cabfb2f18267bb01d8d5abeb0c",
       "T21": "0fbf63dba05914fa9b450e7434c83f3249c76c5a1e40a6dde3b322779ede950c",
       "T22": "15b6024c7c77aac993ffbd49c37bfe1d62eea0081c2d767afb5ce6d594ae8ee1",
       "T23": "4605dd08880c8f89fba84a4a8aadf541bfe07c5481fece8e0b48b157562922ef",
       "T25": "59beb467f0533a402329abbb19074cf686aefec2c4ffc41da078b9c2a9c753e9"
-    }
+    },
+    "requirements": "5574daeeb77ea3fb7870b131469f4ff8e5b9443ee5c2f8a3db22c86f32af121c"
   }
 }
