@@ -49,4 +49,5 @@ wk check --rerun     # in CI: state must be backed by evidence and still pass
 
 Node 20+, no dependencies. Tests: `npm test` (contract, the three drivers, unattended-run safety); with the Claude Code and Codex CLIs installed, `npm run conformance`
 also checks installation and discovery on both (no model calls); `npm run mutation` proves the tests can fail.
-`test/live.mjs` runs the sample with a real agent and a spend cap; it costs money, so it needs `WK_LIVE=1`.
+`test/live.mjs` is the live pilot (`docs/pilot.md`): six small cases against real Claude Code and Codex. `--tool dry`
+proves its graders with no model; a real tool costs money, so it needs `WK_LIVE=1` and `--ceiling <usd>`.

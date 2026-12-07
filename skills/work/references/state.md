@@ -10,7 +10,8 @@ You edit the definition fields; `wk` writes the state fields. CI rejects state t
 | `asks[]` `{id, text, covered_by[], excluded?}` | you | each part of the request and the requirements that cover it |
 | `requirements[]` `{id, must, text, accept[], gap?}` | you | observable done; `gap: false` means already met (still reconciled) |
 | `accept[]` `{id, run, expect?}` or `{id, human}` | you | an acceptance check |
-| `tasks[]` `{id, title, traces[] or prereq_for[]+why, depends[], verify, files?, detail?, review?, needs?}` | you | the derived work |
+| `tasks[]` `{id, title, traces[] or prereq_for[], why (always in complex work), depends[], verify, files?, detail?, review?, needs?}` | you | the derived work |
+| `plan_review` `{by, at, pass, findings[], reviewed{}}`, `planner` | `wk review-plan`, the loop | complex work: the plan as an independent reader last saw it |
 | `tasks[].state`, `attempts`, `builder`, `evidence[]`, `reviews[]`, `last_failure` | `wk` | todo, doing, review, awaiting, verified, failed, parked |
 | `tasks[].red` | `wk start`, `wk run` | the task's check as it stood before any work: failing, with the commit (a check that already passes makes the task verified at once) |
 | `tasks[].run`, `interrupted` | `wk run` | a builder in flight; how often a run was killed while building this task (parks at the attempt budget) |

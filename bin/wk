@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // wk: the work-kit command line. The same commands serve Claude Code, Codex, a shell, CI and the Yunagi Hours service.
 // State: .work/<id>.json at the repository root, committed with the work. Run `wk help` for the commands.
-import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as W from '../lib/work.mjs';
@@ -19,6 +19,8 @@ const HELP = `wk: work-kit (schema ${W.SCHEMA})
   wk start <task> [--by <actor>]     claim a task (refused if unjustified or dependencies are unverified)
   wk verify <task>                   run the task's check here and record evidence
   wk review <task> --pass|--fail --by <actor> [--note <text>]   independent review (not the builder)
+  wk review-plan --pass|--fail --by <reviewer> [--note "finding; finding"]   complex work: a reader who did not write
+                                     the plan judges it before any task starts (needed? repeated? missing?)
   wk reopen <task> --why "<cause found and fixed>" [--by <actor>]   a parked task, once (then the owner)
   wk approve <requirements|task|acceptance-id> --by <owner>
   wk decide <D> [--question <q>] [--kind <kind>] [--choice <c>] [--by <actor>] [--why <text>]
@@ -135,6 +137,34 @@ function reportedError(stdout) {
   return '';
 }
 
+// A driver killed outright (kill -9, a machine going down) leaves its agent running, and the next run must not put a
+// second agent beside it. Each agent is its own process group, noted under .work/.local/<id>.agents/<pid> with the time it
+// was born; the next driver, once it holds the lock, stops what is still there. A process id is only reused after its
+// whole group is gone, so a different birth time means "not ours" and no process with that id means only leftovers.
+const agentsDir = (root, id) => join(W.workDir(root), '.local', `${id}.agents`); // per initiative, like the run lock
+/** When the process was started ('' when there is none), or null when that cannot be asked here (no `ps`). */
+const born = (pid) => { const r = spawnSync('ps', ['-o', 'lstart=', '-p', String(pid)], { encoding: 'utf8' }); return r.error || r.status == null ? null : (r.stdout || '').trim(); };
+function reapAgents(root, id) {
+  let names = [];
+  try { names = readdirSync(agentsDir(root, id)); } catch { return 0; }
+  let n = 0;
+  for (const name of names) {
+    const file = join(agentsDir(root, id), name);
+    const pid = /^[1-9][0-9]*$/.test(name) ? Number(name) : 0;
+    try {
+      // Only a real agent's group: never 0 or 1 (this process's own group, everything), never this driver.
+      if (pid > 1 && pid !== process.pid) {
+        const now = born(pid);
+        const was = readFileSync(file, 'utf8');
+        // Without a birth time on both sides there is no telling whose process this is: leave it alone.
+        if (now != null && was && (now === '' || now === was)) { process.kill(-pid, 'SIGKILL'); n++; }
+      }
+    } catch { /* already gone */ }
+    rmSync(file, { force: true });
+  }
+  return n;
+}
+
 function spawnAgent(agent, prompt, env, { cwd, root, base, user }) {
   const preset = PRESETS[agent];
   const argv = preset ? [...preset.argv] : (process.platform === 'win32' ? ['cmd', '/c', agent] : ['sh', '-c', agent]);
@@ -143,6 +173,8 @@ function spawnAgent(agent, prompt, env, { cwd, root, base, user }) {
     // Its own process group (not on Windows), so the time limit and Ctrl-C reach whatever the agent started too.
     const child = spawn(argv[0], argv.slice(1), { cwd, env: { ...base, ...env, WK_DRIVER_PID: String(process.pid) }, stdio: ['pipe', 'pipe', 'pipe'], detached: process.platform !== 'win32', ...(user || {}) });
     live.add(child);
+    const mark = child.pid && process.platform !== 'win32' ? join(agentsDir(root, env.WK_ID), String(child.pid)) : null;
+    if (mark) { mkdirSync(dirname(mark), { recursive: true }); writeFileSync(mark, born(child.pid) || ''); }
     let stdout = '';
     let all = '';
     let ended = false;
@@ -153,6 +185,7 @@ function spawnAgent(agent, prompt, env, { cwd, root, base, user }) {
       if (ended) return;
       ended = true;
       live.delete(child);
+      if (mark) rmSync(mark, { force: true });
       clearTimeout(timer);
       const logDir = join(W.workDir(root), '.local', 'logs');
       mkdirSync(logDir, { recursive: true });
@@ -187,7 +220,7 @@ async function run(opt) {
   const exec = { env: base, ...(user || {}) };
   const { code, last } = await drive({
     root: r, id: w.id, log: out, exec, dispatch: !shadow, parallel: Number(opt.parallel || process.env.WK_PARALLEL || 1),
-    retryWaitMs: Number(process.env.WK_RETRY_WAIT_MS || 10000), commit: !opt['no-commit'], push: !!opt.push,
+    retryWaitMs: Number(process.env.WK_RETRY_WAIT_MS || 10000), commit: !opt['no-commit'], push: !!opt.push, reap: () => reapAgents(r, w.id),
     runAgent: (role, prompt, env, at) => spawnAgent(agent, prompt, env, { cwd: at.cwd, root: r, base, user }),
   });
   if (shadow) return 0;
@@ -198,11 +231,13 @@ async function run(opt) {
 
 // ---- commands ---------------------------------------------------------------------------------------------------------
 
-const BUILDER_REFUSED = new Set(['verify', 'review', 'approve', 'reconcile', 'reopen', 'start']);
+// Inside wk run, agents hand results to the loop (WK_OUT) and the loop alone records them. This guard is a courtesy to
+// an honest agent, not a boundary: an agent can clear WK_ROLE. The boundary is --worker-uid, and CI on a fresh clone.
+const AGENT_REFUSED = new Set(['verify', 'review', 'review-plan', 'approve', 'reconcile', 'reopen', 'start']);
 
 async function main(argv) {
   const [cmd, ...rest] = argv;
-  if (process.env.WK_ROLE === 'builder' && BUILDER_REFUSED.has(cmd)) fail(`a builder does not ${cmd}: the driver verifies and records state`);
+  if (process.env.WK_ROLE && AGENT_REFUSED.has(cmd)) fail(`a ${process.env.WK_ROLE} inside wk run does not ${cmd}: the driver verifies and records state`);
   const { pos, opt } = parse(rest);
   const r = root();
   switch (cmd) {
@@ -229,8 +264,12 @@ async function main(argv) {
     case 'packet': out(W.packet(pick(r, opt), pos[0])); return 0;
     case 'start': {
       mutate(r, opt, (w) => W.start(w, pos[0], { by: opt.by || process.env.WK_ACTOR || 'agent' }));
-      const pre = W.runTaskCheck(pick(r, opt), pos[0], { cwd: r }); // is the work needed at all? (outside the write lock)
-      const b = mutate(r, opt, (w) => W.before(w, pos[0], pre, { cwd: r, dirty: W.uncommitted(r) }));
+      const now = pick(r, opt);
+      const dirty = W.uncommitted(r);
+      const pre = W.runTaskCheck(now, pos[0], { cwd: r }); // is the work needed at all? (outside the write lock)
+      const served = pre.ok || pre.human || dirty ? null : W.servedAlready(now, pos[0], { cwd: r });
+      const b = mutate(r, opt, (w) => W.before(w, pos[0], pre, { cwd: r, dirty, served }));
+      if (b.unneeded) { out(`${pos[0]}: not needed: ${served.join(', ')} already pass without it. Remove the task, or give its requirement a check that shows what it adds`); return 1; }
       out(b.met ? `${pos[0]}: already met (its check passes before any work) -> ${b.state}`
         : b.uncommitted ? `${pos[0]}: doing (its check passes already, with uncommitted changes: commit them, then wk verify ${pos[0]})`
           : `${pos[0]}: doing${pre.human ? '' : ` (its check fails now: ${pre.reason}; make it pass, then wk verify ${pos[0]})`}`);
@@ -244,6 +283,11 @@ async function main(argv) {
     }
     case 'review': mutate(r, opt, (w) => W.review(w, pos[0], { by: opt.by || process.env.WK_ACTOR, pass: !!opt.pass && !opt.fail, note: opt.note || '' })); out(`${pos[0]}: reviewed`); return 0;
     case 'reopen': mutate(r, opt, (w) => W.reopen(w, pos[0], { by: opt.by || process.env.WK_ACTOR || 'agent', why: opt.why })); out(`${pos[0]}: reopened`); return 0;
+    case 'review-plan': {
+      const pr = mutate(r, opt, (w) => W.reviewPlan(w, { by: opt.by || process.env.WK_ACTOR, pass: !!opt.pass && !opt.fail, findings: opt.note ? String(opt.note).split(/;\s*/) : [] }));
+      out(`plan review by ${pr.by}: ${pr.pass ? 'pass' : `fail (${pr.findings.join('; ') || 'no finding given'})`}`);
+      return 0;
+    }
     case 'approve': mutate(r, opt, (w) => W.approve(w, pos[0], { by: opt.by })); out(`${pos[0]}: approved by ${opt.by}`); return 0;
     case 'decide': mutate(r, opt, (w) => W.decide(w, pos[0], { question: opt.question, choice: opt.choice ?? null, kind: opt.kind, by: opt.by || process.env.WK_ACTOR || 'agent', why: opt.why || '' })); out(`${pos[0]}: recorded`); return 0;
     case 'cost': mutate(r, opt, (w) => W.addCost(w, { task: opt.task || null, usd: opt.usd ?? null, tokens: opt.tokens ?? null, by: opt.by || 'agent' })); out('cost recorded'); return 0;

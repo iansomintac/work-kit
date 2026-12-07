@@ -23,6 +23,9 @@
     "decisions": { "type": "array", "items": { "type": "object", "required": ["id"], "properties": {
       "id": { "type": "string" }, "question": { "type": "string" }, "kind": { "type": "string" },
       "choice": {}, "by": { "type": "string" }, "at": { "type": "string" }, "why": { "type": "string" } } } },
+    "planner": { "type": "string" },
+    "plan_review": { "type": ["object", "null"], "properties": { "by": { "type": "string" }, "at": { "type": "string" }, "pass": { "type": "boolean" },
+      "findings": { "type": "array", "items": { "type": "string" } }, "hash": { "type": "string" }, "reviewed": { "type": "object" }, "requirements": { "type": ["string", "null"] } } },
     "human_checks": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string" }, "by": { "type": "string" }, "at": { "type": "string" } } } },
     "costs": { "type": "array", "items": { "type": "object", "properties": {
       "at": { "type": "string" }, "task": { "type": ["string", "null"] }, "usd": { "type": ["number", "null"] }, "tokens": { "type": ["number", "null"] }, "by": { "type": "string" } } } },
@@ -47,7 +50,7 @@
       "files": { "type": "array", "items": { "type": "string" } }, "review": { "type": "boolean" },
       "verify": { "$ref": "#/$defs/check" },
       "state": { "enum": ["todo", "doing", "review", "awaiting", "verified", "failed", "parked"] },
-      "attempts": { "type": "integer" }, "interrupted": { "type": "integer" }, "red": { "type": "object" }, "run": { "type": "object", "properties": { "by": { "type": "string" }, "at": { "type": "string" } } }, "builder": { "type": "string" }, "last_failure": { "type": ["string", "null"] },
+      "attempts": { "type": "integer" }, "interrupted": { "type": "integer" }, "red": { "type": "object" }, "unneeded": { "type": "object" }, "not_needed": { "type": "integer" }, "run": { "type": "object", "properties": { "by": { "type": "string" }, "at": { "type": "string" } } }, "builder": { "type": "string" }, "last_failure": { "type": ["string", "null"] },
       "evidence": { "type": "array" }, "reviews": { "type": "array" } } }
   }
 }

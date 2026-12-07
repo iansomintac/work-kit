@@ -60,7 +60,7 @@ test('in-process driver (Yunagi Hours path): same end state through the library 
   const second = await drive({ root: dir, id: 'greet', runAgent });
   assert.equal(second.code, 0);
   assert.deepEqual(endState(dir, 'greet'), EXPECTED);
-  assert.deepEqual(launches, ['planner:', 'planner:', 'builder:T0', 'builder:T1', 'builder:T2']);
+  assert.deepEqual(launches, ['planner:', 'planner:', 'plan-reviewer:', 'builder:T0', 'builder:T1', 'builder:T2']);
 });
 
 test('session driver (Stop hook path): an interactive session is kept going until the outcome is reconciled', () => {

@@ -57,11 +57,17 @@ independent reviewer), `needs: ["D1"]` (waits on a decision). A task is the smal
 that a fresh agent can finish from its packet (`wk packet <task>`). No fixed step count: split when a task cannot be
 verified by one check, or when its packet needs more context than the task itself.
 
+Complex work: every task that serves a requirement also carries `why`, one sentence on why the requirement needs
+it ("R3 mentions it" is not a reason; "R3's check reads this file" is). Then someone who did not write the plan
+reads it against the requirements and records `wk review-plan --pass|--fail --by <name> --note "finding; finding"`:
+no task starts before that, and a task changed afterwards needs it again.
+
 ## 5. Validate coverage
 
 `wk validate` must pass: every ask covered, every must requirement testable and either met or traced by a task, every
 task justified, dependencies acyclic and in order. It is what rejects unjustified work and detects missing requirements:
-fix the plan, never the validator.
+fix the plan, never the validator. It also refuses a task that repeats another (same requirements, same check) and,
+in complex work, a task with no `why`.
 
 ## 6. Execute, verify, continue
 
@@ -69,7 +75,8 @@ Loop on `wk next`:
 
 | next | do |
 |---|---|
-| `start T` / `resume T` | `wk start T` (it runs the check first: already passing means already met, nothing to build), build (test first for code), commit, then `wk verify T` |
+| `start T` / `resume T` | `wk start T` (it runs the check first: already passing means already met, nothing to build; a requirement that already passes without the task means the task is not needed, and it goes back to the plan), build (test first for code), commit, then `wk verify T` |
+| `review-plan` | complex work: a different agent reads the plan against the requirements, then `wk review-plan` |
 | `decide D` | a decision a task needs that you may make: choose, `wk decide D --choice ... --why ...`, continue |
 | `review T` | a different agent reads the change and runs `wk review T --pass/--fail --by <name>` |
 | `reconcile` | `wk reconcile`: re-runs every must acceptance check; done only if all pass |
@@ -92,7 +99,10 @@ twice is parked). `--parallel <n>` builds independent tasks at once, each in its
 reports what would run and which acceptance checks are unmet. One run per initiative at a time; agents and checks get
 a clean environment (`--env-pass NAME,PREFIX_*` adds names). An agent that fails before changing anything (a usage
 limit, say) costs the task nothing: the run waits, retries, then stops. State is committed after each step; `--push`
-also pushes the branch, so another machine or a scheduled cloud run can continue.
+also pushes the branch, so another machine or a scheduled cloud run can continue. Inside a run, agents never write
+state: each leaves its result in the file named by `WK_OUT` and the loop records it. To have a run restart by itself,
+run the same command from a timer on one host (`*/10 * * * * cd <checkout> && wk run --id <id> --push`): a tick
+that finds a live run, nothing to do, or a wait for the owner does nothing.
 
 ## 7. Integrate
 

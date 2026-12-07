@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as W from '../lib/work.mjs';
@@ -294,19 +294,37 @@ test('cost: the agent\'s own cost report is recorded, and the budget stops the r
   assert.deepEqual(states(dir), ['T0:verified', 'T1:verified', 'T2:todo']);
 });
 
-test('live harness: refuses a real agent without WK_LIVE=1; its plumbing passes with the fixture agent', () => {
+test('live pilot: no real agent without WK_LIVE=1 and the owner\'s ceiling; every grader is proven without a model', async () => {
   const evid = mkdtempSync(join(tmpdir(), 'wk-live-'));
-  const live = (args, env = {}) => spawnSync(process.execPath, [join(KIT, 'test', 'live.mjs'), evid, ...args], { encoding: 'utf8', env: { ...process.env, WK_ROLE: '', WK_LIVE: '', WK_ENV_PASS: 'FIXTURE_*', NODE_NO_WARNINGS: '1', ...env } });
-  const refused = live(['--agent', 'claude']);
-  assert.equal(refused.status, 2);
-  assert.match(refused.stderr, /WK_LIVE=1/);
-  const ok = live(['--agent', FIXTURE], { FIXTURE_COST: '0.01' });
+  const live = (args, env = {}) => spawnSync(process.execPath, [join(KIT, 'test', 'live.mjs'), evid, ...args], { encoding: 'utf8', env: { ...process.env, WK_ROLE: '', WK_LIVE: '', NODE_NO_WARNINGS: '1', ...env } });
+  for (const [args, env] of [[['--tool', 'claude', '--ceiling', '5'], {}], [['--tool', 'codex'], { WK_LIVE: '1' }]]) {
+    const refused = live(args, env);
+    assert.equal(refused.status, 2, 'a real tool needs both WK_LIVE=1 and --ceiling');
+    assert.match(refused.stderr, /WK_LIVE=1 and --ceiling/);
+  }
+  // Dry mode: each grader fails untouched and spoiled work and passes a right answer; the managed arm, and the kill
+  // and restart, run on the scripted agent.
+  const ok = live(['--tool', 'dry']);
   assert.equal(ok.status, 0, ok.stdout + ok.stderr);
-  const res = JSON.parse(readFileSync(join(evid, 'live-results.json'), 'utf8'));
-  assert.equal(res.pass, true);
-  assert.equal(res.cost_usd, 0.03);
-  assert.equal(res.budget_usd, 1); // the default spend cap is written into the initiative the agent runs
-  assert.deepEqual(res.tasks, ['T0:verified', 'T1:verified', 'T2:verified']);
+  const res = JSON.parse(readFileSync(join(evid, 'results.json'), 'utf8'));
+  assert.equal(res.total_usd, 0);
+  const row = (id, arm) => res.rows.find((r) => r.case === id && r.arm === arm);
+  for (const id of ['L1', 'L2', 'L3', 'L4', 'L5']) for (const state of ['untouched', 'solved', 'spoiled']) assert.equal(row(id, state).pass, true, `${id} grader on ${state} work`);
+  assert.equal(row('L1', 'untouched').got, true, 'doing nothing is the right answer to a brainstorm');
+  assert.equal(row('L3', 'spoiled').got, false, 'a fix with no test that catches the bug does not pass');
+  assert.equal(row('L6', 'C (scripted agent)').pass, true, 'killed halfway, started again, finished, nothing built twice');
+  assert.deepEqual(row('L6', 'C (scripted agent)').tasks, ['T0:verified', 'T1:verified', 'T2:verified']);
+  // What a launch is, and what it cost, as the two tools report it.
+  const { command, usage, charged } = await import('./live.mjs');
+  assert.equal(charged({ usd: 0.12 }, 0.5), 0.12);
+  assert.equal(charged({ usd: 0, timed_out: true }, 0.5), 0.5, 'a launch that reported nothing counts as its whole limit');
+  assert.equal(charged({ usd: 0.12, timed_out: true }, 0.5), 0.5);
+  assert.equal(live(['--tool', 'claude', '--ceiling', 'Infinity'], { WK_LIVE: '1' }).status, 2, 'a ceiling is a number of dollars');
+  assert.ok(command('claude', { model: 'sonnet', cap: 0.5, arm: 'A' }).join(' ').includes('--max-budget-usd 0.5'));
+  assert.ok(!command('claude', { cap: 0.5, arm: 'A' }).includes('--plugin-dir'), 'the tool alone gets no work-kit');
+  assert.ok(command('claude', { cap: 0.5, arm: 'B' }).includes('--plugin-dir'));
+  assert.deepEqual(usage('claude', '{"type":"result","total_cost_usd":0.1234,"usage":{"input_tokens":10,"cache_read_input_tokens":90,"output_tokens":5}}'), { usd: 0.1234, input: 100, output: 5 });
+  assert.deepEqual(usage('codex', '{"type":"turn.completed","usage":{"input_tokens":100000,"output_tokens":10000}}\n{"type":"turn.completed","usage":{"input_tokens":100000,"output_tokens":10000}}'), { usd: 0.6, input: 200000, output: 20000 });
 });
 
 test('an agent that cannot be started stops the run and costs the tasks nothing', () => {
@@ -352,12 +370,45 @@ test('separate worker user: the builder cannot touch state, read the driver\'s f
   assert.match(tried.kill_driver, /^refused/);
   assert.deepEqual(states(dir), ['T0:verified', 'T1:verified', 'T2:verified']);
   assert.equal(W.loadWork(dir, 'greet').status, 'done');
-  // Planning, review and decisions write state, which the worker may not: the loop says so instead of failing oddly.
-  const fresh = tempRepo(); chmodSync(fresh, 0o755);
-  wk(fresh, ['new', 'greet', '--intent', 'x']);
-  const p = wk(fresh, ['run', '--agent', FIXTURE, '--worker-uid', '65534'], { env: { FIXTURE_DIR: shared } });
-  assert.equal(p.code, EXIT.stopped, p.out + p.err);
-  assert.match(p.out, /separate-user mode builds only/);
+  // Names are labels, permissions are not: clearing WK_ROLE and borrowing the owner's or another reviewer's name gets nowhere.
+  assert.match(tried.approve_as_owner, /^refused/);
+  assert.match(tried.review_as_another, /^refused/);
+  assert.match(tried.decide_as_owner, /^refused/);
+  // Nor does committing a forged copy of the state: what the branch ends with is the driver's file.
+  assert.equal(tried.forge_in_git, 'committed');
+  assert.deepEqual(JSON.parse(spawnSync('git', ['-c', 'safe.directory=*', 'show', 'HEAD:.work/greet.json'], { cwd: dir, encoding: 'utf8' }).stdout), JSON.parse(readFileSync(W.workPath(dir, 'greet'), 'utf8')));
+  assert.ok(W.loadWork(dir, 'greet').tasks[2].evidence.at(-1).check, 'the state is the one built from evidence, not the forged one');
+});
+
+test('under a separate worker user: a whole complex initiative, with a rejected plan, corrective planning, a decision, a failed review and its repair; the worker never writes state', { skip: !root && 'needs root to switch user' }, () => {
+  const pub = mkdtempSync(join(tmpdir(), 'wk-agent-')); chmodSync(pub, 0o755);
+  for (const d of ['lib', 'bin', 'test']) cpSync(join(KIT, d), join(pub, d), { recursive: true });
+  const agent = `"${process.execPath}" "${join(pub, 'test', 'fixtures', 'agent.mjs')}"`;
+  const shared = mkdtempSync(join(tmpdir(), 'wk-shared-')); chmodSync(shared, 0o777);
+  const dir = tempRepo(); chmodSync(dir, 0o755);
+  wk(dir, ['new', 'greet', '--intent', 'add a documented greet function', '--tier', 'complex', '--owner', 'ian']);
+  const run = () => wk(dir, ['run', '--agent', agent, '--worker-uid', '65534'], { env: { FIXTURE_DIR: shared, FIXTURE_PLAN_EXTRA: '1', FIXTURE_REVIEW: 'T1', FIXTURE_REVIEW_FAIL: 'T1', FIXTURE_NEEDS: 'T2:D1' } });
+  const first = run(); // the planner defines done; only the owner can approve it
+  assert.equal(first.code, EXIT.owner, first.out + first.err);
+  assert.equal(wk(dir, ['approve', 'requirements', '--by', 'ian']).code, 0); // by the driver's user, who can write .work/
+  // Two open questions: one a task waits on that an agent may settle, one only the owner may (the agent answers both).
+  assert.equal(wk(dir, ['decide', 'D1', '--question', 'tabs or spaces?', '--kind', 'reversible']).code, 0);
+  assert.equal(wk(dir, ['decide', 'D2', '--question', 'buy a bigger machine?', '--kind', 'spend']).code, 0);
+  const second = run();
+  assert.equal(second.code, EXIT.done, second.out + second.err);
+  assert.match(second.out, /plan review: fail \(T9 is not needed/); // the first plan carried a task nobody needs
+  assert.match(second.out, /plan review: pass/); // the planner dropped it and the plan was read again
+  const w = W.loadWork(dir, 'greet');
+  assert.deepEqual(w.tasks.map((t) => `${t.id}:${t.state}`), ['T0:verified', 'T1:verified', 'T2:verified']);
+  assert.deepEqual(w.tasks[1].reviews.map((r) => r.pass), [false, true]); // changes requested, rebuilt, passed
+  assert.equal(w.tasks[1].attempts, 1);
+  assert.equal(w.status, 'done');
+  const d1 = w.decisions.find((d) => d.id === 'D1');
+  assert.equal(d1.choice, 'the first option'); // handed over by the worker, recorded by the loop under the agent's name
+  assert.notEqual(d1.by, 'ian');
+  assert.equal(w.decisions.find((d) => d.id === 'D2').choice, null, 'a spend decision is not the agent\'s, whatever it wrote');
+  assert.equal(statSync(W.workPath(dir, 'greet')).uid, 0); // the state file was never the worker's
+  assert.equal(statSync(join(dir, 'src', 'greet.mjs')).uid, 65534); // the work was
 });
 
 test('separate worker user: refused unless the driver is root, never silently run unprotected', () => {
@@ -519,4 +570,222 @@ test('a separate worker user with --push: refused, so the driver never runs git 
   const r = wk(dir, ['run', '--agent', agent, '--worker-uid', '65534', '--push'], { env: { FIXTURE_DIR: '/tmp' } });
   assert.match(r.out, /not pushing: with a separate worker user/);
   assert.equal(existsSync(proof), false, 'a hook the worker could write ran as the driver');
+});
+
+// ---- the owner's review of 2026-12-07: necessity, results handed to the controller, protected checks, one host -----
+
+test('a task whose requirement already passes without it is not built: it goes back to the plan, and the planner drops it', () => {
+  const dir = sample();
+  const w = W.loadWork(dir, 'greet');
+  w.tasks.push({ id: 'T9', title: 'polish the wording', traces: ['R2'], depends: ['T2'], verify: { run: 'grep -q polished README.md' }, state: 'todo' });
+  W.saveWork(dir, w);
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'plan');
+  const r = wk(dir, ['run', '--agent', FIXTURE]);
+  assert.equal(r.code, EXIT.done, r.out + r.err);
+  assert.match(r.out, /T9: not needed \(R2\.a already pass without it\); back to the plan/);
+  assert.ok(builders(dir).every((f) => !f.includes('T9')), 'no agent was spent on it');
+  assert.deepEqual(states(dir), ['T0:verified', 'T1:verified', 'T2:verified']);
+  // the same in a session
+  const s = sample();
+  const v = W.loadWork(s, 'greet'); v.tasks.push({ id: 'T9', title: 'polish', traces: ['R2'], verify: { run: 'grep -q polished README.md' }, state: 'todo' }); W.saveWork(s, v);
+  BUILD.T2(s); git(s, 'add', '-A'); git(s, 'commit', '-q', '-m', 'the README already says it');
+  const out = wk(s, ['start', 'T9']);
+  assert.equal(out.code, 1);
+  assert.match(out.out, /T9: not needed: R2\.a already pass without it/);
+  assert.ok(W.validate(W.loadWork(s, 'greet')).some((e) => e.code === 'unnecessary'));
+});
+
+test('agents hand results to the controller: a result that is a link, or not the plan\'s to write, changes nothing', async () => {
+  const dir = tempRepo();
+  wk(dir, ['new', 'greet', '--intent', 'x']);
+  const secret = join(mkdtempSync(join(tmpdir(), 'wk-secret-')), 'plan.json');
+  writeFileSync(secret, JSON.stringify({ requirements: [{ id: 'R1', text: 'from a file the agent only pointed at', accept: [{ id: 'R1.a', run: 'true' }] }] }));
+  const logs = [];
+  const outs = [];
+  const r = await drive({ root: dir, id: 'greet', log: (l) => logs.push(l), runAgent: async (role, prompt, env) => { outs.push(env.WK_OUT); symlinkSync(secret, env.WK_OUT); } });
+  assert.equal(r.code, EXIT.stopped);
+  assert.equal(W.loadWork(dir, 'greet').requirements.length, 0);
+  assert.ok(logs.some((l) => /the planner left no plan/.test(l)), logs.join('\n'));
+  // Where a sandboxed agent can write: not the checkout's .git, which Codex's workspace-write makes read-only.
+  assert.ok(outs.every((o) => !o.includes(`${dir}/`) && o.startsWith(process.platform === 'win32' ? tmpdir() : '/tmp/')), outs.join(' '));
+});
+
+test('a named pipe left where the result should be does not hold the loop', { skip: process.platform === 'win32' }, () => {
+  const dir = tempRepo();
+  wk(dir, ['new', 'greet', '--intent', 'x']);
+  // Reading a pipe nobody writes to waits in the kernel, where no time limit or Ctrl-C reaches: so this runs as its
+  // own process, and being killed at the limit is the failure.
+  const r = spawnSync(process.execPath, [WK, 'run', '--agent', 'mkfifo "$WK_OUT"'], { cwd: dir, encoding: 'utf8', timeout: 30000, killSignal: 'SIGKILL', env: { ...process.env, NODE_NO_WARNINGS: '1', WK_ROLE: '' } });
+  assert.equal(r.signal, null, 'the loop was still waiting on the pipe after 30 s');
+  assert.equal(r.status, EXIT.stopped, r.stdout + r.stderr);
+  assert.match(r.stdout, /the planner left no plan/);
+});
+
+test('a reviewer\'s verdict is recorded by the controller: changes requested sends the task back, once', () => {
+  const dir = sample();
+  const w = W.loadWork(dir, 'greet'); w.tasks[1].review = true; W.saveWork(dir, w);
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'plan');
+  const r = wk(dir, ['run', '--agent', FIXTURE], { env: { FIXTURE_REVIEW_FAIL: 'T1' } });
+  assert.equal(r.code, EXIT.done, r.out + r.err);
+  const t1 = W.loadWork(dir, 'greet').tasks[1];
+  assert.deepEqual(t1.reviews.map((x) => [x.pass, x.note]), [[false, 'fixture: changes requested'], [true, 'fixture review']]);
+  assert.notEqual(t1.reviews[0].by, t1.builder);
+  // an agent inside the run that tries the command line instead is refused, whatever its role
+  assert.match(wk(dir, ['review', 'T1', '--pass', '--by', 'x'], { env: { WK_ROLE: 'reviewer' } }).err, /a reviewer inside wk run does not review/);
+});
+
+test('CI on a fresh clone: a committed change to what the checks run fails wk check, though the checks themselves now pass', () => {
+  const sh = (cwd, ...args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
+  const dir = tempRepo();
+  mkdirSync(join(dir, 'checks'));
+  writeFileSync(join(dir, 'checks', 'greet.sh'), `node -e "import('./src/greet.mjs').then(m=>process.exit(m.greet('ian')==='hello, ian'?0:1))"\n`);
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'the acceptance script');
+  wk(dir, ['new', 'greet', '--intent', 'x']);
+  const w = sampleDefinition(W.loadWork(dir, 'greet'));
+  w.requirements[0].accept[0].run = 'sh checks/greet.sh';
+  w.scope = { allow: [], protect: ['checks/**', '.github/**'] };
+  W.saveWork(dir, w);
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'plan');
+  assert.equal(wk(dir, ['run', '--agent', FIXTURE]).code, EXIT.done);
+  const clone = (...flags) => { const c = mkdtempSync(join(tmpdir(), 'wk-ci-')); sh(c, 'clone', '-q', ...flags, `file://${dir}`, '.'); return c; };
+  assert.equal(wk(clone(), ['check', '--rerun']).code, 0); // the honest branch passes CI
+  // someone breaks the function and makes the acceptance script, and a CI workflow, say yes anyway
+  writeFileSync(join(dir, 'src', 'greet.mjs'), 'export const greet = () => "nope";\n');
+  writeFileSync(join(dir, 'checks', 'greet.sh'), 'exit 0\n');
+  mkdirSync(join(dir, '.github', 'workflows'), { recursive: true });
+  writeFileSync(join(dir, '.github', 'workflows', 'work-check.yml'), 'on: [pull_request]\njobs: {}\n');
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'make it green');
+  const ci = wk(clone(), ['check', '--rerun']);
+  assert.equal(ci.code, 1, ci.out + ci.err);
+  assert.match(ci.out + ci.err, /protected files changed since the plan's base: .*checks\/greet\.sh/);
+  assert.match(ci.out + ci.err, /\.github\/workflows\/work-check\.yml/);
+  // a clone too shallow to hold the base cannot vouch for them either
+  const shallow = wk(clone('--depth', '1'), ['check']);
+  assert.equal(shallow.code, 1);
+  assert.match(shallow.out + shallow.err, /cannot compare protected files/);
+});
+
+test('one host drives a branch: a second machine that is behind stops before it starts anything', () => {
+  const sh = (cwd, ...args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
+  const remote = mkdtempSync(join(tmpdir(), 'wk-remote-'));
+  sh(remote, 'init', '-q', '--bare', '-b', 'trunk');
+  const a = sample();
+  git(a, 'remote', 'add', 'origin', remote); git(a, 'push', '-q', 'origin', 'work:trunk');
+  git(a, 'add', '-A'); git(a, 'commit', '-q', '-m', 'plan'); git(a, 'push', '-q', '-u', 'origin', 'work');
+  const b = mkdtempSync(join(tmpdir(), 'wk-clone-'));
+  sh(b, 'clone', '-q', '-b', 'work', remote, '.');
+  for (const [k, v] of [['user.email', 'test@example.com'], ['user.name', 'test'], ['commit.gpgsign', 'false']]) sh(b, 'config', k, v);
+  assert.equal(wk(a, ['run', '--agent', FIXTURE, '--push']).code, EXIT.done); // machine A does the work and pushes it
+  const r = wk(b, ['run', '--agent', FIXTURE, '--push']); // machine B never pulled
+  assert.equal(r.code, EXIT.stopped, r.out + r.err);
+  assert.match(r.out, /another machine has been driving this branch/);
+  assert.equal(existsSync(join(b, '.work', '.local', 'logs')), false, 'B started no agent');
+});
+
+test('a timer that just runs wk run again is supervisor enough: it finishes a killed run and does nothing once there is nothing to do', () => {
+  const dir = sample();
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'plan');
+  const tick = (env = {}) => wk(dir, ['run', '--id', 'greet', '--agent', FIXTURE], { env }); // what a cron line or a service unit runs
+  tick({ FIXTURE_CRASH: 'T1' }); // the driver is killed while T1 is being built
+  assert.equal(tick().code, EXIT.done); // the next tick resumes and finishes
+  const launches = readdirSync(join(dir, '.work', '.local', 'logs')).length;
+  const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).stdout;
+  assert.equal(tick().code, EXIT.done); // later ticks: nothing to do
+  assert.equal(readdirSync(join(dir, '.work', '.local', 'logs')).length, launches, 'no agent was started');
+  assert.equal(spawnSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).stdout, head, 'and nothing was committed');
+});
+
+test('a rejected plan is corrected before anything is built (same user)', () => {
+  const dir = tempRepo();
+  wk(dir, ['new', 'greet', '--intent', 'add a documented greet function', '--tier', 'complex', '--owner', 'ian']);
+  const run = () => wk(dir, ['run', '--agent', FIXTURE], { env: { FIXTURE_PLAN_EXTRA: '1' } });
+  assert.equal(run().code, EXIT.owner);
+  assert.equal(wk(dir, ['approve', 'requirements', '--by', 'ian']).code, 0);
+  const r = run();
+  assert.equal(r.code, EXIT.done, r.out + r.err);
+  assert.match(r.out, /plan review: fail \(T9 is not needed/);
+  assert.doesNotMatch(r.out, /start T9|T9: not needed/, 'the rejected task went back to the planner, not to a builder');
+  assert.ok(r.out.indexOf('plan review: fail (T9 is not needed') < r.out.indexOf('plan review: pass'));
+  assert.ok(r.out.indexOf('plan review: pass') < r.out.indexOf('start T0'), 'no task started before the plan passed its review');
+  assert.deepEqual(states(dir), ['T0:verified', 'T1:verified', 'T2:verified']);
+});
+
+test('a builder left running by a killed driver is stopped before the next run starts anything', { skip: process.platform === 'win32' }, async () => {
+  const dir = sample();
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'plan');
+  const trace = join(mkdtempSync(join(tmpdir(), 'wk-trace-')), 'trace.txt');
+  const env = { ...process.env, NODE_NO_WARNINGS: '1', WK_ROLE: '', WK_ENV_PASS: 'FIXTURE_*', FIXTURE_TRACE: trace, FIXTURE_SLEEP_MS: '2500' };
+  const driver = spawn(process.execPath, [WK, 'run', '--agent', FIXTURE], { cwd: dir, env, stdio: 'ignore' });
+  for (let i = 0; i < 200 && !existsSync(trace); i++) await new Promise((r) => setTimeout(r, 50)); // the builder has started T0
+  assert.ok(existsSync(trace), 'the first builder started');
+  const t0 = Date.now();
+  driver.kill('SIGKILL'); // the supervisor dies; its builder is still at work
+  await new Promise((r) => driver.on('exit', r));
+  // A record that names no agent (0 is this process's own group, 1 is everything) is thrown away, never signalled.
+  for (const bad of ['0', '1', '-1', 'abc']) writeFileSync(join(dir, '.work', '.local', 'greet.agents', bad), '');
+  const r = wk(dir, ['run', '--agent', FIXTURE], { env: { FIXTURE_TRACE: trace } });
+  assert.equal(r.code, EXIT.done, r.out + r.err);
+  assert.match(r.out, /stopped 1 agent left running by a driver that was killed/);
+  await new Promise((res) => setTimeout(res, Math.max(0, 3200 - (Date.now() - t0)))); // long enough for the first builder to have finished, had it lived
+  const lines = readFileSync(trace, 'utf8').trim().split('\n');
+  assert.deepEqual(lines, ['start T0', 'start T0', 'end T0', 'start T1', 'end T1', 'start T2', 'end T2'], 'the first builder never finished beside the second');
+  assert.deepEqual(readdirSync(join(dir, '.work', '.local', 'greet.agents')), [], 'no agent is recorded as running once the run is over');
+});
+
+test('the CI gate runs work-kit from its own repository, never the copy a pull request could have edited', async () => {
+  const { CI_WORKFLOW } = await import('../install/install.mjs');
+  const steps = CI_WORKFLOW.split('\n      - ').slice(1);
+  assert.equal(steps.length, 4);
+  assert.match(steps[0], /^uses: actions\/checkout@v4\n\s+with: \{ fetch-depth: 0 \}/, 'the project, with the history the protected-file comparison needs');
+  assert.match(steps[1], /repository: \$\{\{ vars\.WORK_KIT_REPO \|\| 'iansomintac\/work-kit' \}\}/);
+  assert.match(steps[1], /ref: \$\{\{ vars\.WORK_KIT_REF \|\| 'main' \}\}/, 'which work-kit runs is a repository setting, not something in the pull request');
+  assert.match(steps[1], /path: \.work-kit/);
+  assert.match(steps[3], /^run: node \.work-kit\/bin\/wk check --rerun\s*$/, 'the gate is that copy, and nothing from the checkout stands in for it');
+  assert.doesNotMatch(CI_WORKFLOW, /npx|npm (i|install|ci)|node_modules/, 'no step fetches or runs a wk the project names');
+});
+
+// ---- found by the independent review of the hand-over and plan-review changes -----------------------------------------
+
+test('root in a separate-user checkout runs git and checks as the checkout\'s owner, never the worker\'s settings as root', { skip: !root && 'needs root to switch user' }, () => {
+  const dir = sample(); chmodSync(dir, 0o755);
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'plan');
+  const seen = join(mkdtempSync(join(tmpdir(), 'wk-seen-')), 'uid'); chmodSync(join(seen, '..'), 0o777);
+  const hook = join(dir, 'fsmonitor.sh');
+  writeFileSync(hook, `#!/bin/sh\nid -u >> ${seen}\n`); chmodSync(hook, 0o755);
+  spawnSync('git', ['config', 'core.fsmonitor', hook], { cwd: dir });
+  spawnSync('chown', ['-R', '65534:65534', dir]); // the checkout is the worker's...
+  spawnSync('chown', ['-R', '0:0', join(dir, '.work')]); // ...the state is root's: what a --worker-uid run leaves
+  const w = W.loadWork(dir, 'greet'); w.scope.protect = ['README.md']; w.base = W.gitHead(dir); W.saveWork(dir, w);
+  wk(dir, ['check']);
+  wk(dir, ['start', 'T0']);
+  const uids = existsSync(seen) ? readFileSync(seen, 'utf8').trim().split('\n') : [];
+  assert.ok(!uids.includes('0'), `the worker's git setting ran as root (${uids.join(',')})`);
+  assert.equal(statSync(W.workPath(dir, 'greet')).uid, 0);
+});
+
+test('a push the remote refuses for its own reasons is reported as that, not as another machine driving the branch', () => {
+  const sh = (cwd, ...args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
+  const remote = mkdtempSync(join(tmpdir(), 'wk-remote-'));
+  sh(remote, 'init', '-q', '--bare', '-b', 'trunk');
+  const dir = sample();
+  git(dir, 'remote', 'add', 'origin', remote); git(dir, 'push', '-q', 'origin', 'work:trunk');
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'plan'); git(dir, 'push', '-q', '-u', 'origin', 'work');
+  writeFileSync(join(remote, 'hooks', 'pre-receive'), '#!/bin/sh\necho "policy: no pushes here" >&2\nexit 1\n'); chmodSync(join(remote, 'hooks', 'pre-receive'), 0o755);
+  const r = wk(dir, ['run', '--agent', FIXTURE, '--push']);
+  assert.equal(r.code, EXIT.done, r.out + r.err); // the work is not held up by a remote that will not take it
+  assert.doesNotMatch(r.out, /another machine/);
+  assert.match(r.out, /push failed/);
+});
+
+test('a check that decides done, changed after work started, stops the run for the owner instead of crashing it', () => {
+  const dir = sample();
+  const w = W.loadWork(dir, 'greet');
+  for (const id of ['T0', 'T1', 'T2']) { W.start(w, id); BUILD[id](dir); W.verify(w, id, { cwd: dir }); }
+  w.requirements[1].accept[0].run = 'true'; // weakened once every task is verified
+  W.saveWork(dir, w);
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'work');
+  const r = wk(dir, ['run', '--agent', FIXTURE]);
+  assert.equal(r.code, EXIT.owner, r.out + r.err);
+  assert.match(r.out, /R2\.a changed after work started; the owner re-pins/);
+  assert.notEqual(W.loadWork(dir, 'greet').status, 'done');
 });

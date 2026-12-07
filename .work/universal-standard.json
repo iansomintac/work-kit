@@ -137,6 +137,55 @@
       "covered_by": [
         "R18"
       ]
+    },
+    {
+      "id": "A20",
+      "text": "Owner's review of 2026-12-07, planning: show each nontrivial task is genuinely necessary (a task referencing a requirement does not establish that it contributes to it); concise rationale where appropriate; keep independent plan review for complex initiatives; detect unnecessary work, omitted requirements and duplicate tasks; no other planning store",
+      "covered_by": [
+        "R19"
+      ]
+    },
+    {
+      "id": "A21",
+      "text": "Authority and identity: determine whether workers can impersonate owner or reviewer through another actor name, environment variables or modifying state directly; test actual permission boundaries rather than the builder's instructions; distinguish actor labels from authenticated authority",
+      "covered_by": [
+        "R20"
+      ]
+    },
+    {
+      "id": "A22",
+      "text": "Isolation without sacrificing continuity: review, gap handling, planning and decisions continue under the separate-user configuration while state stays protected; demonstrate an entire managed initiative, including failed review and corrective planning, under it",
+      "covered_by": [
+        "R21"
+      ]
+    },
+    {
+      "id": "A23",
+      "text": "Protected verification: a worker cannot obtain acceptance by changing the check command, the underlying acceptance tests, the pinned verification configuration, the authoritative completion state, or the CI workflow and verification implementation; evidence is verified against the delivered revision",
+      "covered_by": [
+        "R22"
+      ]
+    },
+    {
+      "id": "A24",
+      "text": "Durable recovery: distinguish restartable from automatic recovery; verify state commit and push behaviour; the simplest supported hosting that resumes automatically after supervisor termination; cross-machine safeguards or one authoritative host; no distributed orchestration unless necessary",
+      "covered_by": [
+        "R23"
+      ]
+    },
+    {
+      "id": "A25",
+      "text": "Execution efficiency: keep adaptive execution and the short operating agreement; no master router skill, dynamic harness framework or milestone store unless testing demonstrates a specific deficiency",
+      "covered_by": [
+        "R24"
+      ]
+    },
+    {
+      "id": "A26",
+      "text": "Live acceptance preparation: deterministic regression tests for the above; a small staged live Claude and Codex pilot with explicit cases and pass conditions, actual commands, authentication requirements, expected usage and cost, time, iteration and resource limits, a native versus work-kit comparison and a controlled interruption and recovery test; vendor terms and supported authentication verified; no paid execution before approval",
+      "covered_by": [
+        "R25"
+      ]
     }
   ],
   "authority": {
@@ -375,23 +424,151 @@
       "id": "R18",
       "must": true,
       "gap": true,
-      "text": "The live acceptance set (six cases, three arms, repeated trials, deterministic graders) has been run with real Claude and Codex agents and its results recorded, including cost and time against the tools alone",
+      "text": "The staged live pilot of docs/pilot.md (six cases, up to three arms, graders the agent never sees, an interruption and recovery case) has been run with real Claude and Codex agents within the ceiling the owner approved, and its results recorded: pass, time, cost and launches against the tools alone",
       "accept": [
         {
           "id": "R18.a",
-          "run": "grep -q '^| L1 ' docs/evidence/live-acceptance.md"
+          "run": "f=docs/evidence/live-acceptance.md; grep -q '^## Claude' $f && grep -q '^## Codex' $f || exit 1; for c in L1 L2 L3 L4 L5 L6; do test \"$(grep -Ec \"^\\| $c \\| [ABC] \\| (pass|FAIL) \" $f)\" -ge 2 || exit 1; done; ! grep -q 'not run' $f"
         },
         {
           "id": "R18.look",
           "human": "the live results: pass rate, cost and time for each arm"
         }
       ]
+    },
+    {
+      "id": "R19",
+      "must": true,
+      "text": "In complex work every task says why its requirement needs it, a reader who did not write the plan reviews it before any task starts, and an omitted requirement, a repeated task and a task whose requirement already passes without it are each caught; all of it in the one state file",
+      "accept": [
+        {
+          "id": "R19.a",
+          "run": "node --test --test-name-pattern='^complex work: (each task|a reader)|^a planner writes only|^detects a missing requirement' test/work.test.mjs 2>&1",
+          "expect": "^# pass 4"
+        },
+        {
+          "id": "R19.b",
+          "run": "node --test --test-name-pattern='^a task whose requirement already passes|^a rejected plan is corrected' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 2"
+        },
+        {
+          "id": "R19.c",
+          "run": "test -z \"$(ls -A .work | grep -v '\\.json$' | grep -vx '.local' | grep -vx '.gitignore')\""
+        }
+      ]
+    },
+    {
+      "id": "R20",
+      "must": true,
+      "text": "Under a separate worker user an agent that borrows the owner's or a reviewer's name, clears its role, or commits a forged state file changes nothing; agents hand results to the controller, which validates and records them; the documentation says plainly that without that user a name is a label, not authority. An agent gets an allowlisted environment, so no owner credential or name reaches it by that road. The checks need a root runner: a skipped test fails them",
+      "accept": [
+        {
+          "id": "R20.a",
+          "run": "node --test --test-name-pattern='^separate worker user|^a reviewer.s verdict|^agents hand results|^agents and checks get an allowlisted environment' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 5"
+        },
+        {
+          "id": "R20.b",
+          "run": "grep -q 'a name is a label' docs/design.md"
+        }
+      ]
+    },
+    {
+      "id": "R21",
+      "must": true,
+      "text": "A whole complex initiative (planning, a rejected plan, corrective planning, a decision an agent may make recorded and one only the owner may make left alone, building, a failed review and its repair, reconciliation) completes under a separate worker user with the state file never writable by the worker. The check needs a root runner: a skipped test fails it",
+      "accept": [
+        {
+          "id": "R21.a",
+          "run": "node --test --test-name-pattern='^under a separate worker user' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 1"
+        }
+      ]
+    },
+    {
+      "id": "R22",
+      "must": true,
+      "text": "A changed check command, a weakened acceptance test or other protected file, hand-edited state and an unreconciled done each fail wk check on a fresh clone of the delivered revision; the gate runs work-kit from its own repository at a ref set in repository settings, never a copy from the pull request; what only repository settings can protect (the workflow file) is named as such",
+      "accept": [
+        {
+          "id": "R22.a",
+          "run": "node --test --test-name-pattern='^CI on a fresh clone' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 1"
+        },
+        {
+          "id": "R22.b",
+          "run": "node --test --test-name-pattern='^checks are pinned once work starts|^integrity \\(CI\\)' test/work.test.mjs 2>&1",
+          "expect": "^# pass 2"
+        },
+        {
+          "id": "R22.c",
+          "run": "grep -q 'Require review from Code Owners' docs/design.md"
+        },
+        {
+          "id": "R22.d",
+          "run": "node --test --test-name-pattern='^the CI gate runs work-kit from its own repository' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 1"
+        }
+      ]
+    },
+    {
+      "id": "R23",
+      "must": true,
+      "text": "Restartable and automatic are told apart in the documentation, which names the supported supervisors (a cron line, a systemd timer, a cloud routine on a fresh clone). Running wk run again is all any of them does: it finishes a killed run, first stopping an agent the dead driver left behind, does nothing when there is nothing to do, and a second machine behind the first stops before starting anything",
+      "accept": [
+        {
+          "id": "R23.a",
+          "run": "node --test --test-name-pattern='^a timer that just|^one host drives|^a builder left running|^wk run commits its state|^Ctrl-C on wk run' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 5"
+        },
+        {
+          "id": "R23.b",
+          "run": "grep -q '^Restartable is not automatic' docs/design.md && grep -q 'systemd timer' docs/design.md && grep -q '^\\*/10 \\* \\* \\* \\* cd' docs/design.md && grep -q 'cloud routine' docs/design.md"
+        }
+      ]
+    },
+    {
+      "id": "R24",
+      "must": true,
+      "text": "The kit is no larger for this hardening: five skills, one state file per initiative, the method block within its word limit, and small work still creates no state",
+      "accept": [
+        {
+          "id": "R24.a",
+          "run": "test \"$(ls skills | wc -l)\" -eq 5"
+        },
+        {
+          "id": "R24.b",
+          "run": "node --test --test-name-pattern='^simple changes stay simple|^the method says' test/conformance.test.mjs 2>&1",
+          "expect": "^# pass 2"
+        },
+        {
+          "id": "R24.c",
+          "run": "test -z \"$(ls -A .work | grep -v '\\.json$' | grep -vx '.local' | grep -vx '.gitignore')\" && test \"$(ls agents | wc -l)\" -eq 3"
+        }
+      ],
+      "gap": false
+    },
+    {
+      "id": "R25",
+      "must": true,
+      "text": "The pilot is ready to run and proven without a model: every grader fails unsolved work and passes solved work, a real tool is refused without the owner's ceiling, and the proposal states cases, commands, sign-in, limits and the budget to approve",
+      "accept": [
+        {
+          "id": "R25.a",
+          "run": "node --test --test-name-pattern='^live pilot' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 1"
+        },
+        {
+          "id": "R25.b",
+          "run": "for h in 'Cases and pass conditions' 'Commands' 'Sign-in' 'Limits' 'Stages' 'Budget for approval'; do grep -q \"^## $h\" docs/pilot.md || exit 1; done; grep -q 'consumer-terms' docs/pilot.md && grep -q 'B against A' docs/pilot.md && grep -q 'driver killed' docs/pilot.md"
+        }
+      ]
     }
   ],
   "approval": {
     "by": "agent",
-    "at": "2026-12-07T17:31:19.201Z",
-    "hash": "870d8cc099eab23c8670d91c5730428807b99146e1bf320808f3163f14889ab7"
+    "at": "2026-12-07T18:55:36.152Z",
+    "hash": "a4bb0d4218f57884cf25e5e457191307ea0ea4951ef50a57529605b1d1adbe45"
   },
   "tasks": [
     {
@@ -998,12 +1175,12 @@
     },
     {
       "id": "T18",
-      "title": "Build the live acceptance set against the real tools and run it",
+      "title": "Run the staged live pilot against the real tools and record it",
       "traces": [
         "R18"
       ],
       "depends": [
-        "T17"
+        "T25"
       ],
       "needs": [
         "D2"
@@ -1014,6 +1191,129 @@
       ],
       "verify": {
         "accept": "R18.a"
+      },
+      "state": "todo",
+      "why": "R18 is the live run itself; nothing else can show live behaviour"
+    },
+    {
+      "id": "T19",
+      "title": "Reasons, plan review, duplicate and not-needed detection",
+      "traces": [
+        "R19"
+      ],
+      "why": "R19 is these four rules; none existed in the contract before",
+      "depends": [
+        "T17"
+      ],
+      "files": [
+        "lib/work.mjs",
+        "lib/driver.mjs",
+        "bin/wk",
+        "skills/work/SKILL.md",
+        "docs/design.md"
+      ],
+      "verify": {
+        "accept": "R19.a"
+      },
+      "state": "todo"
+    },
+    {
+      "id": "T20",
+      "title": "Agents report through WK_OUT; the controller records; impersonation tested",
+      "traces": [
+        "R20"
+      ],
+      "why": "R20 needs agents to have no write path to state, which they had",
+      "depends": [
+        "T17"
+      ],
+      "files": [
+        "lib/driver.mjs",
+        "bin/wk",
+        "test/fixtures/agent.mjs",
+        "docs/design.md"
+      ],
+      "verify": {
+        "accept": "R20.a"
+      },
+      "state": "todo"
+    },
+    {
+      "id": "T21",
+      "title": "Planning, review and decisions run under the separate user",
+      "traces": [
+        "R21"
+      ],
+      "why": "R21 is the run that used to stop at the first non-building step",
+      "depends": [
+        "T20"
+      ],
+      "files": [
+        "lib/driver.mjs"
+      ],
+      "verify": {
+        "accept": "R21.a"
+      },
+      "state": "todo"
+    },
+    {
+      "id": "T22",
+      "title": "Protected files compared against the plan base in CI",
+      "traces": [
+        "R22"
+      ],
+      "why": "R22: re-running a check proves nothing if the test it runs was edited",
+      "depends": [
+        "T17"
+      ],
+      "files": [
+        "lib/work.mjs",
+        "install/install.mjs",
+        "docs/design.md",
+        "test/hardening.test.mjs"
+      ],
+      "verify": {
+        "accept": "R22.a"
+      },
+      "state": "todo"
+    },
+    {
+      "id": "T23",
+      "title": "One host, a timer as supervisor, leftover agents stopped",
+      "traces": [
+        "R23"
+      ],
+      "why": "R23: a killed driver left its builder running beside the next one (measured)",
+      "depends": [
+        "T17"
+      ],
+      "files": [
+        "lib/driver.mjs",
+        "bin/wk",
+        "docs/design.md",
+        "skills/work/SKILL.md"
+      ],
+      "verify": {
+        "accept": "R23.a"
+      },
+      "state": "todo"
+    },
+    {
+      "id": "T25",
+      "title": "Pilot harness with proven graders, and the proposal",
+      "traces": [
+        "R25"
+      ],
+      "why": "R25: the live run (R18) cannot be approved or trusted without it",
+      "depends": [
+        "T23"
+      ],
+      "files": [
+        "test/live.mjs",
+        "docs/pilot.md"
+      ],
+      "verify": {
+        "accept": "R25.a"
       },
       "state": "todo"
     }
@@ -1036,7 +1336,7 @@
     },
     {
       "id": "D2",
-      "question": "Spend on the live acceptance set: six cases, three arms (the tool alone, a session with work-kit, wk run), repeated trials, on Claude and Codex, with a dollar cap you name? Cost is unverified until one trial has been measured",
+      "question": "Approve the live pilot of docs/pilot.md: stage 1 at most $2 on Claude, then at most $9 more on Claude and $10 on Codex, API keys, a report between stages (ceilings the harness enforces; expected cost is unverified until stage 1 measures it)?",
       "kind": "spend",
       "choice": null
     }
@@ -1333,6 +1633,42 @@
       "event": "verified",
       "task": "T17",
       "by": "wk"
+    },
+    {
+      "at": "2026-12-07T18:45:45.919Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T18:52:54.309Z",
+      "event": "plan-rejected",
+      "by": "plan-reviewer-sonnet-1",
+      "note": "R18.a passes with one row or an unrun row; R24.b pattern matches one test and fail 0 passes with none; R22 omits the verification implementation and its doc checks have no owning task; R23 names no real supervisor in a check; R20 and R21 do not say they need root and R20 omits environment variables; R25.b greps one heading only; R19 has no check for one state file; T24 is a check-only task; T20 depends on T19 without need"
+    },
+    {
+      "at": "2026-12-07T18:53:28.396Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T18:55:36.027Z",
+      "event": "plan-rejected",
+      "by": "plan-reviewer-sonnet-2",
+      "note": "R21 and its test cover no decision under the separate user although A22 names decisions; R18.a does not require a Codex section; R23.b does not check the cloud routine it names"
+    },
+    {
+      "at": "2026-12-07T18:55:36.152Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T18:56:29.676Z",
+      "event": "plan-reviewed",
+      "by": "plan-reviewer-sonnet-3",
+      "note": "minor: R18.a counts rows over the whole file, not per tool section; minor: T18 reaches T19-T22 only through T25; minor: tasks name one accept id each, the rest are re-checked at reconcile"
     }
   ],
   "pins": {
@@ -1355,5 +1691,38 @@
     "R17.a": "1e6a7b98174eb7434bbd1dcd7ed432cc5e9c1db2f8964e91d375db09a4066c61",
     "R18.a": "581adfb583a780497aead1208528022d77d9948ca27bebbe353505b6e06083bd",
     "R18.look": "dcba9de7a79c89b8302da6947439fec142df49088bc0fb2b30d9d94404bea587"
+  },
+  "plan_review": {
+    "by": "plan-reviewer-sonnet-3",
+    "at": "2026-12-07T18:56:29.675Z",
+    "pass": true,
+    "findings": [],
+    "hash": "8d6f308db78acc0694919f90859a4be5168d2ec69a133d4770927b2b3f87d6a3",
+    "reviewed": {
+      "T1": "b8426809c98a8fb4977318af2a64c23a87b2a2a35d15e6df7e644a97453a630b",
+      "T2": "ab2f90bf1dbf9e693a8e2c9f5da3699826e7023677c518cd662d8c126afd0301",
+      "T3": "95fcc46642d2c8a089fed998b267dc4fd63c88f4a60d0ef9b97562a825ac5e22",
+      "T4": "61971ee78785d25f9eb75450b793c03708d42c9776f7f669590378ceaa9186bb",
+      "T5": "585f9a091fc77f2e803e99a4bbe297f686af6ea4e2c3d27b7e919208a7484d03",
+      "T6": "27f4f577f63009dfb47f653c99e76c1f43678b444141c10c1a26b103c6347ccc",
+      "T7": "4761951117c73af55b41ef067480b673ec57534e733af7685e3441a5346fde21",
+      "T8": "b520ec46d671d4673af421a6e03a8e8eeac786e55cf20e7ffd9f898fda7f17af",
+      "T9": "45da5cdfcf2768ab77b80d6e96f16ee7030964c6c3a1d1adf27f7ff7292cae90",
+      "T10": "eb96c13b85c1618bffde7451a975cb934cf891d90180bb7d4397ae44caa28747",
+      "T11": "f9d244efe0d5a82372bdc658d8e5eeae105c52414fa1ecfe25757670bf30ef96",
+      "T12": "0c88a09ddb8fc41b5e105fda3c0cd63198b6603dc97ca7275833500cd310200d",
+      "T13": "c2799c9bfbb30fe7a8997e52dfafc5c4a9463e2fc3ee217ca68c9746c789767a",
+      "T14": "3edbb1760b5ddaabf618da12e58375e54c0254ae2cc1344be810343ab6ead1fa",
+      "T15": "e38a2ebbbd6d5fefb7d53bca126904f1c21cc070a84a6896360a0acb92d0f57f",
+      "T16": "223d974846eb455438f774fd8b865ec727272ddb904c35a73eef0e929d661778",
+      "T17": "25dd7c519ec7c14bce1127320bb5d5749839592c90f6a472acf305be49154001",
+      "T18": "55d286fb1306a4540082f867d0b8411f3b8120e102a26414818c53ddbc2a07f6",
+      "T19": "0ae78ed307a6db491ee766dcff220ac587fd4b9cf00a2bd5c7716b4f8c0ffa6e",
+      "T20": "07dff217bbb9325c9dcc1aafdfeba5a9093889cabfb2f18267bb01d8d5abeb0c",
+      "T21": "0fbf63dba05914fa9b450e7434c83f3249c76c5a1e40a6dde3b322779ede950c",
+      "T22": "15b6024c7c77aac993ffbd49c37bfe1d62eea0081c2d767afb5ce6d594ae8ee1",
+      "T23": "4605dd08880c8f89fba84a4a8aadf541bfe07c5481fece8e0b48b157562922ef",
+      "T25": "59beb467f0533a402329abbb19074cf686aefec2c4ffc41da078b9c2a9c753e9"
+    }
   }
 }

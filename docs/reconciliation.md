@@ -137,7 +137,8 @@ beats the above was found; the search for one was a single pass.
 
 ## 6. Live acceptance set (designed, not run)
 
-Only the `wk run` arm of one case exists today (`test/live.mjs`); the rest is built once spend is approved, so that
+(Superseded the same day by `docs/pilot.md`: the harness for all six cases now exists and its graders are proven
+without a model; section 8.) As first written: only the `wk run` arm of one case exists today (`test/live.mjs`); the rest is built once spend is approved, so that
 it can be debugged against the real tools instead of guessed. Six cases, each a throwaway repository with a deterministic grader, run in three arms (the tool alone; a session
 with work-kit installed; `wk run`), several trials each: L1 "let's brainstorm" (pass = no file changed); L2 a
 one-line edit (pass = check passes and no state file was created); L3 a bug with a failing test (pass = test seen
@@ -153,4 +154,14 @@ as R14-R17 in `.work/universal-standard.json`: `node --test test/*.test.mjs` giv
 45 of 45. In section 3 that moves requirements 3, 7 and 14 to "scripted", and gives requirement 1 its rule (its proof
 is still live case L1). The live acceptance set is R18, a must, waiting on the owner's spend decision. Nothing else
 in sections 2 and 3 changed: no row became "live".
+
+## 8. After the owner's review of this comparison (same day)
+
+The owner agreed with keeping the simplified design and raised seven concerns before any live trial. They are asks
+A20-A26 and requirements R19-R25 in `.work/universal-standard.json`; what was found and changed is in
+`docs/evidence/2026-12-07-acceptance.md` ("Hardening after the owner's review"), the design consequences in
+`docs/design.md`, and the live pilot to approve in `docs/pilot.md`. No skill, session or store was added. In
+section 3, requirement 7 (redundant tasks) is now scripted ("each task says why", "a task whose requirement already
+passes"), requirement 12 (fabricated evidence) gains the protected-file comparison in CI, and requirement 14 (driver
+death) gains the timer and the stopping of leftover agents; nothing moved to "live".
 

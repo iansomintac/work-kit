@@ -9,6 +9,10 @@ export interface Task {
   id: string; title: string; detail?: string; traces?: string[]; prereq_for?: string[]; why?: string; depends?: string[];
   needs?: string[]; files?: string[]; review?: boolean; verify: Check; state?: TaskState; attempts?: number;
   builder?: string; pin?: string; reopened?: number; run?: { by: string; at: string }; interrupted?: number;
+  /** set when the task's requirement already passed every acceptance check without it: the plan must drop or change it */
+  unneeded?: { at: string; passing: string[] };
+  /** how many times it was found not needed; the second time it is parked for the owner */
+  not_needed?: number;
   /** the task's check as it stood before any work: failing, at this commit */
   red?: { at: string; commit: string | null; exit: number | null; ok: false }; last_failure?: string | null; evidence?: Evidence[]; reviews?: { at: string; by: string; pass: boolean; note: string }[];
 }
@@ -17,6 +21,10 @@ export interface Work {
   owner: string; base: string | null; auto?: boolean;
   asks: { id: string; text: string; covered_by?: string[]; excluded?: string }[];
   requirements: Requirement[]; approval: { by: string; at: string; hash: string } | null; tasks: Task[];
+  /** who last proposed the plan (complex work: the plan's reviewer must be someone else) */
+  planner?: string;
+  /** complex work: the last independent review of the plan; `reviewed` maps a task id to the hash of its definition as reviewed */
+  plan_review?: { by: string; at: string; pass: boolean; findings: string[]; hash: string; reviewed: Record<string, string>; requirements?: string | null } | null;
   decisions: { id: string; question: string; kind: string; choice: unknown; by?: string; at?: string; why?: string }[];
   human_checks?: { id: string; by: string; at: string }[];
   costs: { at: string; task: string | null; usd: number | null; tokens: number | null; by: string }[];
@@ -33,13 +41,15 @@ export type NextAction =
   | { action: 'gap'; reason: string; failing: string[] }
   | { action: 'fix-plan'; reason: string; errors: { code: string; msg: string }[] }
   | { action: 'approve-requirements'; reason: string; owner_only: boolean }
+  | { action: 'review-plan'; reason: string; tasks: string[] }
   | { action: 'decide'; reason: string; decisions: string[] }
   | { action: 'ask-owner'; reason: string; decisions: string[]; tasks: string[]; acceptance?: string[] }
   | { action: 'stop'; reason: string; tasks?: string[]; failing?: string[] };
-export type Role = 'builder' | 'reviewer' | 'planner';
+export type Role = 'builder' | 'reviewer' | 'planner' | 'plan-reviewer';
 /**
  * Start one fresh agent in `at.cwd` (the checkout, or a task's own worktree when running in parallel) with `prompt`
- * and `env` (WK_ID, WK_TASK, WK_ROLE, WK_ACTOR, WK_ROOT); resolve when it ends. Resolve to `{cost_usd}` to have the
+ * and `env` (WK_ID, WK_TASK, WK_ROLE, WK_ACTOR, WK_ROOT, and for every role but the builder WK_OUT: the file the
+ * agent writes its result to as JSON, which the loop validates and records; agents never write state); resolve when it ends. Resolve to `{cost_usd}` to have the
  * spend recorded against the budget; anything else is ignored. `failed` (a short reason) says the agent itself ended in error; if it changed
  * nothing, that is not counted against the task. Reject only when the agent could not be started at all:
  * the run then stops and nothing is counted against the task.
@@ -58,6 +68,8 @@ export interface DriveOptions {
   commit?: boolean;
   /** also push the branch after each step (default false); the default branch is never pushed */
   push?: boolean;
+  /** called once the run lock is held: stop agents a killed driver left running, return how many */
+  reap?: (() => number) | null;
   /** first wait after an agent fails without changing anything (default 10000 ms, doubling, at most 5 min) */
   retryWaitMs?: number;
 }

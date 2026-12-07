@@ -54,8 +54,8 @@ export function sampleDefinition(work) {
   ];
   work.tasks = [
     { id: 'T0', title: 'create src/', prereq_for: ['T1'], why: 'greet needs a source folder', verify: { run: 'test -d src' }, state: 'todo' },
-    { id: 'T1', title: 'write greet()', traces: ['R1'], depends: ['T0'], verify: { accept: 'R1.a' }, state: 'todo' },
-    { id: 'T2', title: 'document greet()', traces: ['R2'], depends: ['T1'], verify: { accept: 'R2.a' }, state: 'todo' },
+    { id: 'T1', title: 'write greet()', traces: ['R1'], why: 'R1 is the function itself', depends: ['T0'], verify: { accept: 'R1.a' }, state: 'todo' },
+    { id: 'T2', title: 'document greet()', traces: ['R2'], why: 'R2 asks for the README text', depends: ['T1'], verify: { accept: 'R2.a' }, state: 'todo' },
   ];
   return work;
 }

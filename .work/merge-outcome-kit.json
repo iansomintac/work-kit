@@ -159,7 +159,7 @@
     {
       "id": "M6",
       "must": true,
-      "text": "With a separate worker user, the builder cannot write state, read the driver's files or stop the driver, and the work still completes; steps that write state are named and not attempted; without root the mode is refused. The check needs a root runner: both tests must run, a skipped one fails it",
+      "text": "With a separate worker user, the builder cannot write state, read the driver's files or stop the driver, and the work still completes; borrowing the owner's or a reviewer's name, or committing a forged state, gets nowhere; without root the mode is refused. The check needs a root runner: both tests must pass, a skipped one fails it.",
       "accept": [
         {
           "id": "M6.a",

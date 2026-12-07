@@ -88,6 +88,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # the plan's base must be in the clone: protected files are compared against it
       - uses: actions/checkout@v4
         with:
           repository: \${{ vars.WORK_KIT_REPO || 'iansomintac/work-kit' }}

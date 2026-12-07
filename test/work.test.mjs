@@ -287,3 +287,118 @@ test('a verified task can be verified again to refresh its evidence', () => {
   assert.equal(w.tasks[0].evidence.length, 2);
   assert.throws(() => W.verify(w, 'T1', { cwd: dir }), /start it first/);
 });
+
+// ---- semantic planning (the owner's review of 2026-12-07) ----------------------------------------------------------
+
+test('complex work: each task says why its requirement needs it, and a repeat of another task is refused', () => {
+  const w = fresh('complex');
+  assert.deepEqual(codes(w), ['unapproved']);
+  delete w.tasks[1].why;
+  assert.ok(W.validate(w).some((e) => e.code === 'unjustified' && /T1: say in one sentence why R1 needs this task/.test(e.msg)));
+  const s = fresh(); // standard work is not asked for the sentence
+  delete s.tasks[1].why;
+  assert.deepEqual(codes(s), []);
+  s.tasks.push({ id: 'T3', title: 'write greet() again', traces: ['R1'], depends: ['T0'], verify: { accept: 'R1.a' }, state: 'todo' });
+  assert.ok(W.validate(s).some((e) => e.code === 'duplicate' && /T3 repeats T1/.test(e.msg)));
+});
+
+test('complex work: a reader who did not write the plan reviews it before any task starts; a rejected plan goes back to the planner', () => {
+  const w = fresh('complex');
+  W.approve(w, 'requirements', { by: 'ian' });
+  w.planner = 'planner-1';
+  assert.equal(W.next(w).action, 'review-plan');
+  assert.throws(() => W.start(w, 'T0'), /no independent plan review has seen T0/);
+  assert.throws(() => W.reviewPlan(w, { by: 'planner-1', pass: true }), /must not be its planner/);
+  W.reviewPlan(w, { by: 'reader-1', pass: false, findings: ['T2 is not needed: R2 is met by the README as it is'] });
+  const n = W.next(w);
+  assert.equal(n.action, 'fix-plan'); // the finding stands until the plan changes
+  assert.match(n.errors[0].msg, /plan review by reader-1: T2 is not needed/);
+  w.tasks[2].why = 'R2 needs the sentence about greet(name), which the README lacks';
+  assert.equal(W.next(w).action, 'review-plan'); // a changed plan is read again
+  W.reviewPlan(w, { by: 'reader-2', pass: true });
+  assert.equal(W.next(w).action, 'start');
+  W.start(w, 'T0');
+  w.tasks[2].title = 'document greet() and more'; // a task rewritten after the review is unreviewed again
+  assert.deepEqual(W.unreviewed(w), ['T2']);
+});
+
+test('a planner writes only the definition: state, evidence, approval, authority and budget are not taken from its proposal', () => {
+  const w = fresh();
+  w.tasks[0].state = 'verified'; w.tasks[0].evidence = [{ ok: true, check: 'test -d src' }];
+  const before = JSON.stringify([w.authority, w.budget, w.scope, w.approval ?? null, w.status]);
+  const { notes } = W.propose(w, {
+    status: 'done', approval: { by: 'ian', hash: 'x' }, authority: { owner_only: [] }, budget: { max_attempts: 99 }, scope: { protect: [] },
+    tasks: [
+      { id: 'T0', title: 'rewritten', verify: { run: 'true' }, traces: ['R1'] },
+      { id: 'T1', title: 'write greet()', traces: ['R1'], depends: ['T0'], verify: { accept: 'R1.a' }, state: 'verified', evidence: [{ ok: true }], pin: 'x' },
+      { id: 'T7', title: 'a new task', traces: ['R2'], verify: { run: 'true' }, state: 'verified' },
+    ],
+  }, { by: 'planner-1' });
+  assert.equal(JSON.stringify([w.authority, w.budget, w.scope, w.approval ?? null, w.status]), before);
+  assert.equal(w.tasks[0].title, 'create src/'); // verified work is not rewritten
+  assert.match(notes.join(), /T0: not changed/);
+  assert.equal(w.tasks[1].state, 'todo'); assert.equal(w.tasks[1].evidence, undefined); assert.equal(w.tasks[1].pin, undefined);
+  assert.equal(w.tasks.find((t) => t.id === 'T7').state, 'todo');
+  assert.equal(w.planner, 'planner-1');
+});
+
+// ---- found by the independent review of the hand-over and plan-review changes -----------------------------------------
+
+test('a malformed proposal is not taken, and never leaves a file that cannot be read again', () => {
+  const w = fresh();
+  const { notes } = W.propose(w, {
+    asks: [], requirements: [], // an empty list is not "delete everything"
+    tasks: [
+      { id: 'T7', title: 'bad lists', traces: 5, depends: 5, needs: 7, verify: { run: 'true' } },
+      { id: 'T8', title: { not: 'text' }, traces: ['R1'], verify: { run: 'true' } },
+      { id: 'T9', title: 'bad check', traces: ['R1'], verify: 'true' },
+      { id: 'T5', title: 'fine', traces: ['R1'], why: 'R1 also needs this', depends: ['T1'], verify: { run: 'true' } },
+    ],
+  }, { by: 'planner-1' });
+  assert.deepEqual(w.tasks.map((t) => t.id), ['T0', 'T1', 'T2', 'T5']);
+  assert.equal(w.requirements.length, 2);
+  assert.equal(w.asks.length, 2);
+  assert.equal(notes.filter((n) => /not taken/.test(n)).length, 3, notes.join('; '));
+  assert.doesNotThrow(() => { W.validate(w); W.next(w); });
+});
+
+test('a plan review covers the requirements it was read against, and a reviewer is not the planner under another spelling', () => {
+  const w = fresh('complex');
+  W.approve(w, 'requirements', { by: 'ian' });
+  w.planner = 'planner-3';
+  for (const by of ['Planner-3', ' planner-3 ']) assert.throws(() => W.reviewPlan(w, { by, pass: true }), /must not be its planner/);
+  W.reviewPlan(w, { by: 'reader-1', pass: true });
+  assert.deepEqual(W.unreviewed(w), []);
+  w.requirements[0].accept[0].run = 'true'; // done is redefined after the review
+  W.approve(w, 'requirements', { by: 'ian' });
+  assert.deepEqual(W.unreviewed(w), ['T0', 'T1', 'T2'], 'the tasks were read against other requirements');
+  assert.equal(W.next(w).action, 'review-plan');
+});
+
+test('tasks built side by side never include one the plan review has not seen', () => {
+  const w = fresh('complex');
+  W.approve(w, 'requirements', { by: 'ian' });
+  W.reviewPlan(w, { by: 'reader-1', pass: true });
+  W.start(w, 'T0');
+  w.tasks.push({ id: 'T5', title: 'added while T0 was being built', traces: ['R1'], why: 'R1 also needs it', verify: { run: 'true' }, state: 'todo' });
+  assert.deepEqual(W.runnable(w, 3), ['T0']);
+});
+
+test('a task found not needed goes back to the plan once, unpinned; found so again, it is parked for the owner', () => {
+  const dir = tempRepo();
+  const w = fresh();
+  w.tasks.push({ id: 'T3', title: 'polish', traces: ['R2'], depends: ['T2'], verify: { run: 'grep -q polished README.md' }, state: 'todo' });
+  for (const id of ['T0', 'T1', 'T2']) { W.start(w, id); BUILD[id](dir); W.verify(w, id, { cwd: dir }); }
+  const again = () => { W.start(w, 'T3'); return W.before(w, 'T3', W.runTaskCheck(w, 'T3', { cwd: dir }), { cwd: dir, served: W.servedAlready(w, 'T3', { cwd: dir }) }); };
+  assert.deepEqual(again(), { met: false, unneeded: true, state: 'todo' });
+  assert.equal(w.tasks[3].pin, undefined, 'its check may be rewritten: it never started');
+  assert.ok(codes(w).includes('unnecessary'));
+  const def = (({ state, unneeded, not_needed, ...t }) => t)(w.tasks[3]);
+  W.propose(w, { tasks: [def] }); // sent again exactly as it was
+  assert.ok(codes(w).includes('unnecessary'), 'unchanged, it is still not needed');
+  W.propose(w, { tasks: [{ ...def, verify: { run: 'grep -q shiny README.md' } }] }); // changed, so it gets another look
+  assert.ok(!codes(w).includes('unnecessary'));
+  assert.equal(again().state, 'parked');
+  assert.match(w.tasks[3].last_failure, /found not needed twice/);
+  assert.ok(!codes(w).includes('unnecessary'), 'parked is the owner\'s, not another planning round');
+});

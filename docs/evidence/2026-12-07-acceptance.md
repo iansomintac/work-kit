@@ -20,12 +20,13 @@ that make no model call). **Measured** = a command run here; **projected** = Cla
 | Prevents false completion | pass | All tasks verified but an acceptance check failing → not done, `next` says `gap`; CI `integrity` rejects hand-marked state, a swapped check and an unreconciled done |
 | Reconciles unfinished goals | pass | `reconcile` re-runs every must acceptance; the gap is closed by a new traced task, then done |
 | No long-running chat is the sole continuation | pass | `next()` is a pure function of the committed file; the loop is restartable; the Stop hook, `wk run`, a new session or the Yunagi service can each continue |
-| The tests can fail | pass | `tools/mutation.mjs`: 45/45 deliberate rule breaks caught (16 at the first acceptance, 24 added with the hardening below, 5 with the reconciliation) |
+| The tests can fail | pass | `tools/mutation.mjs`: 78/78 deliberate rule breaks caught (16 at the first acceptance; the rest added with each section below) |
 | Migration from 0.1 | pass | v0.1 setup run into a throwaway home, then `install --claude`: old block replaced in place, the user's own text kept, plugin now 0.2.0, second run changes nothing |
 | Owner accepts | **open** | R12 below: waiting on Ian |
 
-Suite: `node --test test/*.test.mjs` → 71 tests, 71 pass, 0 fail, 0 skipped (39 at the first acceptance; 27 added with
-the hardening below). Mutation run: 45/45. `wk check --rerun` (both initiatives, every check re-run): passes, 5 min 35 s.
+Suite at the end of the day: `node --test test/*.test.mjs` → 95 tests, 95 pass, 0 fail, 0 skipped (39 at the first
+acceptance; the rest added by the hardening, the reconciliation and the owner's review, each section below). Mutation
+run: 78/78. `wk check --rerun` (both initiatives, every check re-run): passes.
 
 ## Efficiency against v0.1
 
@@ -36,7 +37,7 @@ the hardening below). Mutation run: 45/45. `wk check --rerun` (both initiatives,
 | Hook processes on each Bash call | 3 (hard-rules 61 ms, delegate-nudge 54 ms, commit-health 51 ms) | 1 (`wk hook pre-tool`, 70 ms) | measured, mean of 20 runs each |
 | Hook processes on each Read/Grep/Agent/Edit call | 1-3, plus a test run after each code edit (edit-tests, up to 60 s) | 0 | measured from hooks.json |
 | Instruction tokens to run a 3-task complex initiative (lead skills + helper roles and their preloaded skills) | ~47k: talk-and-run, RUN-LOOP, brainstorming, writing-plans, subagent-driven-development for the lead; implementer (+TDD, verification) and checker (+verification) per task; plan-writer; final-reviewer | ~4k (~9k with brainstorming): `work` for the lead, implementer per task, planner prompts; checks run by `wk`, not a checker agent | projected from per-component costs |
-| Agent launches for a 3-task complex initiative | 9 (plan-writer, plan reviewer, 3 implementers, 3 checkers, final reviewer) | 5 (2 planner, 3 builders; reviews only where a task asks for one) | v0.1 counted from RUN-LOOP; v0.2 measured (launch list in the in-process test) |
+| Agent launches for a 3-task complex initiative | 9 (plan-writer, plan reviewer, 3 implementers, 3 checkers, final reviewer) | 6 (2 planner, 1 plan reviewer, 3 builders; task reviews only where a task asks for one). 5 before the plan review was made a rule | v0.1 counted from RUN-LOOP; v0.2 measured (launch list in the in-process test) |
 | Sessions that must stay alive | 2 (talk, then a lead that hands off near 400k tokens) | 0 (any session or process continues from the file) | design; v0.2 shown by the SIGKILL test |
 | Bookkeeping commands per task | 3 run-log rows written by the lead (build, check-cmd, checker) | 0 (the loop records evidence) or 2 in a session (`wk start`, `wk verify`) | counted from RUN-LOOP / measured |
 | Verified throughput, fixture | not measurable (no machine-checked verified state) | 3 of 3 tasks verified and the outcome reconciled in 1.3 s of loop time, including a crash and resume | measured |
@@ -180,3 +181,39 @@ test-first with a mutant each: 74 tests pass, 51/51 mutations caught.
 Not done, and not claimable: any run with a real model. Requirement R18 (the live acceptance set) is in the plan as
 a must, behind decision D2 (spend), so `wk next` on this initiative now ends at the owner for D1, D2 and T12.
 
+## Hardening after the owner's review (same day)
+
+The owner read the reconciliation, kept the simplified design and raised seven concerns before any live trial (asks
+A20-A26, requirements R19-R25 in `.work/universal-standard.json`). Each row is a test in `test/`, run with the
+scripted agent, as root where it says so. Cost: $0; no model was called.
+
+| Concern | What was true before | What the tests show now |
+|---|---|---|
+| 1 Is each task necessary | A task only had to point at a requirement | Complex work: a task without a one-sentence reason fails `validate`; a task repeating another (same requirements, same check) fails; a task whose requirement already passes every acceptance check is not built and goes back to the plan; no task starts until someone other than the planner has reviewed the plan as written, and a rejected plan is corrected first (tests "complex work: each task says why", "complex work: a reader who did not write the plan", "a task whose requirement already passes", "a rejected plan is corrected"). An omitted requirement was already caught ("detects a missing requirement") |
+| 2 Names against authority | An agent could run `wk approve --by <owner>` | Under a separate worker user: `wk approve` as the owner, `wk review` as another reviewer, `wk decide` as the owner with its role cleared, and a forged state file committed to git all change nothing; the loop's file stands ("separate worker user: the builder cannot touch state"). Without that user a name is a label, and the design says so |
+| 3 Isolation and continuity | Separate-user mode built only; it stopped for planning, review and decisions | A whole complex initiative runs under the separate user: requirements, the owner's approval, a plan rejected by its reviewer, corrective planning, a decision the agent may make (recorded) beside one only the owner may (left open), a failed task review, its repair, reconciliation; the state file is never the worker's ("under a separate worker user: a whole complex initiative"). Agents hand results to the loop in a file; a link, an oversized file or a field that role may not write is refused ("agents hand results to the controller") |
+| 4 Protected verification | Checks were pinned; the tests they run were protected only on the builder's machine | A committed change to a protected test fails `wk check` on a fresh clone although the check still passes, and a clone too shallow to compare fails too ("CI on a fresh clone"); a swapped check command, hand-marked state and an unreconciled done already failed ("checks are pinned", "integrity (CI)"); the CI template runs work-kit from its own repository, not from the pull request ("the CI gate runs work-kit from its own repository") |
+| 5 Recovery | Restartable, but nothing restarted it; a second machine was undefined | Measured first: with the driver killed (`kill -9`) its builder kept running and the next run started a second builder on the same task beside it (trace `start T0, start T0, end T0, end T0`). Now the next driver stops what the dead one left before starting anything ("a builder left running by a killed driver"). The same command from a timer finishes a killed run and does nothing once done ("a timer that just runs wk run again"); a machine behind the remote stops before starting anything ("one host drives a branch") |
+| 6 Efficiency | 5 skills, one state file | Unchanged: 5 skills, 3 helper roles, no new store or session; the always-loaded method is still within 520 words. One launch was added to a complex initiative: the plan reviewer |
+| 7 Pilot | One managed case, never run | `test/live.mjs`: six cases, three arms, graders the agent never sees. Dry mode proves each grader fails untouched and spoiled work and passes a right answer, and runs the managed arm and the kill-and-restart on the scripted agent: 18 of 18 ("live pilot"). A real tool is refused without `WK_LIVE=1` and `--ceiling`. Proposal and budget: `docs/pilot.md` |
+
+The plan for this work was itself put through the new rule. Two independent readers failed it (twelve findings, nine then three: weak
+acceptance checks, a check-only task, a decision step missing from the separate-user test); the plan and the test
+were corrected and a third reader passed it. All three reviews are in the state file's log.
+
+An independent reviewer (a fresh session given the diff and told nothing of its merits) then reproduced ten defects
+in these changes. One was serious: under a separate worker user, a worker could leave a named pipe where its result
+file belongs and the driver would wait on it forever, beyond the reach of its time limit. The others: a proposal
+with fields of the wrong type left a state file nothing could read again; root running `wk check` by hand in a
+worker-owned checkout ran the worker's git settings as root; a task sent back as not needed kept the pin on its
+check and could go round until the iteration limit; a plan review was not tied to the requirements it was read
+against; tasks built side by side could include one the review had not seen (a crash); the leftover-agent cleanup
+could signal an unrelated process where `ps` is missing; a push refused by the remote's own hook was reported as
+another machine driving the branch; the reviewer-is-not-the-planner rule was beaten by a capital letter; and the
+pilot harness counted a launch that was killed before reporting as free. All ten are fixed, each with a test and a
+deliberate break. Reading Codex's documentation for one of them also showed its sandbox makes the checkout's `.git`
+read-only, where the result file had been put: under Codex no planner or reviewer could have reported. It is under
+`/tmp` now, which that sandbox does allow (https://learn.chatgpt.com/docs/agent-approvals-security).
+
+Suite: `node --test test/*.test.mjs` → 95 tests, 95 pass, 0 fail, 0 skipped (as root). Mutation run:
+78/78 deliberate breaks caught. Still not done and not claimable: any run with a real model.
