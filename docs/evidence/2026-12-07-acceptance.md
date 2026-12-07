@@ -173,6 +173,10 @@ research behind it. It was written and sent before any change. Four gaps were cl
 | A failing agent charged to the task | measured: an agent printing "usage limit reached" and exiting 1 gave `TA:parked:2 TB:parked:2 TC:parked:2` | not counted; wait, retry, stop after three in a row; nothing parked |
 | Run state left uncommitted | measured: `git status` after a finished run showed `M .work/greet.json` | committed after each step; `--push` sends the branch (never the default branch); a fresh clone finishes a run killed on another machine |
 
+A fresh reviewer then reproduced six defects in those four changes (two serious, both in `--push`: it ran git hooks the
+worker could write as the driver, and it pushed a default branch not named main or master). All six are fixed
+test-first with a mutant each: 74 tests pass, 51/51 mutations caught.
+
 Not done, and not claimable: any run with a real model. Requirement R18 (the live acceptance set) is in the plan as
 a must, behind decision D2 (spend), so `wk next` on this initiative now ends at the owner for D1, D2 and T12.
 

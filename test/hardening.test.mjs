@@ -400,9 +400,24 @@ test('a fix is seen failing before it is seen passing: the record holds both, in
   assert.equal(W.loadWork(s, 'greet').tasks[0].red.ok, false);
   BUILD.T0(s);
   assert.equal(wk(s, ['verify', 'T0']).code, 0);
-  BUILD.T1(s); // done before anyone started it
-  assert.match(wk(s, ['start', 'T1']).out, /T1: already met/);
-  assert.equal(W.loadWork(s, 'greet').tasks[1].state, 'verified');
+  BUILD.T1(s); // done before anyone started it, but not committed: that is not yet "already met"
+  assert.match(wk(s, ['start', 'T1']).out, /T1: doing \(its check passes already, with uncommitted changes/);
+  assert.equal(W.loadWork(s, 'greet').tasks[1].state, 'doing');
+  const c = sample();
+  BUILD.T0(c); git(c, 'add', '-A'); git(c, 'commit', '-q', '-m', 'the folder, committed');
+  assert.match(wk(c, ['start', 'T0']).out, /T0: already met/);
+  assert.equal(W.loadWork(c, 'greet').tasks[0].state, 'verified');
+});
+
+test('already met is only said of committed work: uncommitted work goes to a builder, who commits it', () => {
+  const dir = sample();
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'plan');
+  BUILD.T0(dir); BUILD.T1(dir); BUILD.T2(dir); // every check would pass, and none of it is committed
+  const r = wk(dir, ['run', '--agent', FIXTURE]);
+  assert.equal(r.code, EXIT.done, r.out + r.err);
+  assert.doesNotMatch(r.out, /T0: already met/);
+  assert.ok(builders(dir).some((f) => f.includes('T0')), 'a builder took the first task and committed what was lying there');
+  assert.equal(spawnSync('git', ['status', '--porcelain'], { cwd: dir, encoding: 'utf8' }).stdout.trim(), ''); // the branch holds the work the state describes
 });
 
 test('an agent that fails without changing anything is not the task\'s failure: the run waits, tries again, then stops and parks nothing', () => {
@@ -423,15 +438,29 @@ test('an agent that fails without changing anything is not the task\'s failure: 
   const r2 = wk(again, ['run', '--agent', FIXTURE], { env: { FIXTURE_FAIL: '2', WK_RETRY_WAIT_MS: '1' } });
   assert.equal(r2.code, EXIT.done, r2.out + r2.err);
   assert.ok(W.loadWork(again, 'greet').tasks.every((t) => (t.attempts ?? 0) === 0));
+  // an agent killed outright (out of memory, say) is the same case
+  const killed = sample();
+  git(killed, 'add', '-A'); git(killed, 'commit', '-q', '-m', 'plan');
+  const r3 = wk(killed, ['run', '--agent', 'kill -9 $$'], { env: { WK_RETRY_WAIT_MS: '1' } });
+  assert.match(r3.out, /the agent failed 3 times in a row without changing anything/);
+  assert.notEqual(W.loadWork(killed, 'greet').tasks[0].state, 'parked');
+  // but an agent that failed after changing something, even a file that was already changed, did attempt the task
+  const dirty = sample();
+  git(dirty, 'add', '-A'); git(dirty, 'commit', '-q', '-m', 'plan');
+  writeFileSync(join(dirty, 'README.md'), '# sample\n\nnotes of yours\n');
+  const r4 = wk(dirty, ['run', '--agent', 'echo more >> README.md; exit 1'], { env: { WK_RETRY_WAIT_MS: '1' } });
+  assert.doesNotMatch(r4.out, /without changing anything/);
+  assert.equal(W.loadWork(dirty, 'greet').tasks[0].attempts, 2);
 });
 
 test('wk run commits its state as it goes, so a fresh clone continues; --push sends the branch, never the default branch', () => {
   const sh = (cwd, ...args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
   const remote = mkdtempSync(join(tmpdir(), 'wk-remote-'));
-  sh(remote, 'init', '-q', '--bare');
+  sh(remote, 'init', '-q', '--bare', '-b', 'trunk');
   const dir = sample();
+  git(dir, 'remote', 'add', 'origin', remote); git(dir, 'push', '-q', 'origin', 'work:trunk'); // the default branch
   git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'plan');
-  git(dir, 'remote', 'add', 'origin', remote); git(dir, 'push', '-q', '-u', 'origin', 'work');
+  git(dir, 'push', '-q', '-u', 'origin', 'work');
   // the machine dies while T1 is being built
   wk(dir, ['run', '--agent', FIXTURE, '--push'], { env: { FIXTURE_CRASH: 'T1' } });
   // another machine: a fresh clone already knows T0 is verified, and finishes the job
@@ -444,15 +473,50 @@ test('wk run commits its state as it goes, so a fresh clone continues; --push se
   assert.equal(sh(clone, 'status', '--porcelain').stdout.trim(), ''); // nothing left uncommitted
   assert.equal(JSON.parse(sh(remote, 'show', 'work:.work/greet.json').stdout).status, 'done');
   assert.equal(wk(clone, ['check', '--rerun']).code, 0);
-  // on the default branch the state is committed here but never pushed
+  // on the default branch, whatever it is called (the remote says which), the state is committed here, never pushed
   const main = sample();
-  git(main, 'branch', '-m', 'main'); git(main, 'add', '-A'); git(main, 'commit', '-q', '-m', 'plan');
+  git(main, 'branch', '-m', 'trunk'); git(main, 'add', '-A'); git(main, 'commit', '-q', '-m', 'plan');
   const remote2 = mkdtempSync(join(tmpdir(), 'wk-remote-'));
-  sh(remote2, 'init', '-q', '--bare');
-  git(main, 'remote', 'add', 'origin', remote2); git(main, 'push', '-q', '-u', 'origin', 'main');
-  const before = sh(remote2, 'rev-parse', 'main').stdout;
+  sh(remote2, 'init', '-q', '--bare', '-b', 'trunk');
+  git(main, 'remote', 'add', 'origin', remote2); git(main, 'push', '-q', '-u', 'origin', 'trunk');
+  const before = sh(remote2, 'rev-parse', 'trunk').stdout;
   const r3 = wk(main, ['run', '--agent', FIXTURE, '--push']);
   assert.equal(r3.code, EXIT.done, r3.out + r3.err);
-  assert.match(r3.out, /not pushing: main is the default branch/);
-  assert.equal(sh(remote2, 'rev-parse', 'main').stdout, before);
+  assert.match(r3.out, /not pushing: trunk is the default branch/);
+  assert.equal(sh(remote2, 'rev-parse', 'trunk').stdout, before);
+  // and when the remote cannot say which branch is the default, nothing is pushed either
+  const unknown = sample();
+  git(unknown, 'add', '-A'); git(unknown, 'commit', '-q', '-m', 'plan');
+  git(unknown, 'remote', 'add', 'origin', join(tmpdir(), 'wk-no-such-remote'));
+  assert.match(wk(unknown, ['run', '--agent', FIXTURE, '--push']).out, /not pushing: could not ask origin which branch is the default/);
+});
+
+test('Ctrl-C on wk run still commits what the run had recorded', async () => {
+  const dir = sample();
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'plan');
+  const run = spawn(process.execPath, [WK, 'run', '--agent', FIXTURE], { cwd: dir, env: { ...process.env, WK_ROLE: '', WK_ENV_PASS: 'FIXTURE_*', FIXTURE_SLEEP_MS: '5000' }, stdio: 'ignore' });
+  const done = new Promise((res) => run.on('exit', res));
+  await new Promise((res) => setTimeout(res, 1500)); // the builder for T0 is dispatched and asleep
+  run.kill('SIGINT');
+  assert.equal(await done, 130);
+  assert.equal(spawnSync('git', ['status', '--porcelain', '--', '.work/greet.json'], { cwd: dir, encoding: 'utf8' }).stdout.trim(), '');
+  assert.ok(JSON.parse(spawnSync('git', ['show', 'HEAD:.work/greet.json'], { cwd: dir, encoding: 'utf8' }).stdout).tasks[0].run, 'the dispatch in flight is in the committed state');
+});
+
+test('a separate worker user with --push: refused, so the driver never runs git hooks or settings the worker can write', { skip: !(typeof process.getuid === 'function' && process.getuid() === 0) && 'needs root to switch user' }, () => {
+  const pub = mkdtempSync(join(tmpdir(), 'wk-pub-'));
+  for (const d of ['lib', 'bin', 'test']) cpSync(join(KIT, d), join(pub, d), { recursive: true });
+  chmodSync(pub, 0o755);
+  const agent = `"${process.execPath}" "${join(pub, 'test', 'fixtures', 'agent.mjs')}"`;
+  const dir = sample();
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'plan');
+  chmodSync(dir, 0o755);
+  const remote = mkdtempSync(join(tmpdir(), 'wk-remote-'));
+  spawnSync('git', ['init', '-q', '--bare', '-b', 'trunk'], { cwd: remote });
+  git(dir, 'remote', 'add', 'origin', remote); git(dir, 'push', '-q', 'origin', 'work:trunk'); git(dir, 'push', '-q', '-u', 'origin', 'work');
+  const proof = join(tmpdir(), `wk-hook-ran-${process.pid}`);
+  writeFileSync(join(dir, '.git', 'hooks', 'pre-push'), `#!/bin/sh\nid -u > ${proof}\n`, { mode: 0o755 });
+  const r = wk(dir, ['run', '--agent', agent, '--worker-uid', '65534', '--push'], { env: { FIXTURE_DIR: '/tmp' } });
+  assert.match(r.out, /not pushing: with a separate worker user/);
+  assert.equal(existsSync(proof), false, 'a hook the worker could write ran as the driver');
 });

@@ -161,10 +161,10 @@ function spawnAgent(agent, prompt, env, { cwd, root, base, user }) {
     };
     // Not there, or not runnable by this user: that is a set-up problem, not a failed attempt at the task.
     child.on('error', (e) => end(`\n[wk] could not start the agent: ${e.message}`, e.message));
-    child.on('close', (code) => {
-      const said = `${all.trim().split('\n').pop() || 'no output'} (exit ${code})`.slice(0, 200);
+    child.on('close', (code, signal) => {
+      const said = `${all.trim().split('\n').pop() || 'no output'} (${code == null ? `killed by ${signal}` : `exit ${code}`})`.slice(0, 200);
       if (!preset && (code === 126 || code === 127)) end('', said);
-      else end('', '', code ? said : ''); // ended in error: the loop decides whether that was the task's fault
+      else end('', '', code || signal ? said : ''); // ended in error or was killed: the loop decides whether that was the task's fault
     });
     child.stdin.on('error', () => {});
     child.stdin.end(prompt);
@@ -230,8 +230,10 @@ async function main(argv) {
     case 'start': {
       mutate(r, opt, (w) => W.start(w, pos[0], { by: opt.by || process.env.WK_ACTOR || 'agent' }));
       const pre = W.runTaskCheck(pick(r, opt), pos[0], { cwd: r }); // is the work needed at all? (outside the write lock)
-      const b = mutate(r, opt, (w) => W.before(w, pos[0], pre, { cwd: r }));
-      out(b.met ? `${pos[0]}: already met (its check passes before any work) -> ${b.state}` : `${pos[0]}: doing${pre.human ? '' : ` (its check fails now: ${pre.reason}; make it pass, then wk verify ${pos[0]})`}`);
+      const b = mutate(r, opt, (w) => W.before(w, pos[0], pre, { cwd: r, dirty: W.uncommitted(r) }));
+      out(b.met ? `${pos[0]}: already met (its check passes before any work) -> ${b.state}`
+        : b.uncommitted ? `${pos[0]}: doing (its check passes already, with uncommitted changes: commit them, then wk verify ${pos[0]})`
+          : `${pos[0]}: doing${pre.human ? '' : ` (its check fails now: ${pre.reason}; make it pass, then wk verify ${pos[0]})`}`);
       return 0;
     }
     case 'verify': {
