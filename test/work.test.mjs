@@ -344,6 +344,20 @@ test('a planner writes only the definition: state, evidence, approval, authority
 
 // ---- found by the independent review of the hand-over and plan-review changes -----------------------------------------
 
+test('a planner sends only what it changes: a requirement or ask it did not send is kept', () => {
+  // Seen live (2026-12-08): told to send only what they changed, two planners in turn each sent one requirement;
+  // each time the other was dropped, and the plan could never be made valid.
+  const w = fresh();
+  W.propose(w, { requirements: [{ id: 'R2', must: true, text: 'the README documents greet() under a heading', accept: [{ id: 'R2.a', run: 'grep -q "^## greet(name)" README.md' }] }] }, { by: 'planner-2' });
+  assert.deepEqual(w.requirements.map((r) => r.id), ['R1', 'R2']);
+  assert.match(w.requirements[1].text, /under a heading/);
+  assert.match(w.requirements[0].accept[0].run, /greet/, 'R1 is as it was');
+  W.propose(w, { asks: [{ id: 'A3', text: 'an example', covered_by: ['R3'] }], requirements: [{ id: 'R3', must: false, text: 'the README shows an example', accept: [{ id: 'R3.a', run: 'grep -q example README.md' }] }] }, { by: 'planner-3' });
+  assert.deepEqual(w.asks.map((a) => a.id), ['A1', 'A2', 'A3']);
+  assert.deepEqual(w.requirements.map((r) => r.id), ['R1', 'R2', 'R3']);
+  assert.deepEqual(codes(w), []);
+});
+
 test('a malformed proposal is not taken, and never leaves a file that cannot be read again', () => {
   const w = fresh();
   const { notes } = W.propose(w, {

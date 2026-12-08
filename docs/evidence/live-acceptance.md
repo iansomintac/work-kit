@@ -2,7 +2,7 @@
 
 One row per run, copied from each stage's `results.md`. Cases, arms and pass conditions: `docs/pilot.md`. What each
 stage found and what was changed because of it: `2026-12-07-live-stage1.md`, `2026-12-07-live-stage2.md`,
-`2026-12-07-live-stage3.md`. "usd" on
+`2026-12-07-live-stage3.md`, `2026-12-08-live-complex.md`. "usd" on
 Claude is the tool's estimate at API prices (the runs were on the owner's subscription; nothing was charged).
 
 ## Claude
@@ -26,8 +26,12 @@ Claude Code 2.1.339, `claude-sonnet-5-5`, 2026-12-07. Stage 2 rows; stage 1 ran 
 | L6 | C | FAIL | 39.0 | 0.1955 | 4 | first try: kill and restart held; a builder's edit was never made, the check caught it, T2 parked; fixed (fault 3) |
 | L6 | C | pass | 24.5 | 0.1361 | 4 | after the fix: killed mid-task, continued, verified work not redone |
 
-Totals: 14 runs, 23 launches, 223.3 seconds, an estimated $1.11. Every case and arm passes on its last run; arm C
-needed three fixes to get there.
+| L7 | C | FAIL | 70.0 | 0.3351 | 5 | 2026-12-08, the complex case: plan refused, then the corrections destroyed each other; the run stopped itself; fixed |
+| L7 | C | pass | 91.2 | 0.4299 | 8 | after the fix: plan refused and corrected, planted flaw refused in review and repaired, a decision settled |
+
+Totals: 16 runs, 36 launches, 384.5 seconds, an estimated $1.87 (L1 to L6: 14 runs, 23 launches, 223.3 seconds,
+$1.11). Every case and arm passes on its last run; arm C needed three fixes to get there, and the complex case
+(`2026-12-08-live-complex.md`; planted defects, real judges) three more.
 
 B against A (work-kit installed against the tool alone, L1 to L5): same pass rate, 50.9 s against 40.3 s (+26%),
 $0.2633 against $0.2053 (+28%). C against A on L5 (a managed run against one launch): 35.2 s against 8.0 s, $0.1693

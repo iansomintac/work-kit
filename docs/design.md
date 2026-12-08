@@ -135,7 +135,8 @@ Three ways, one state file, no memory outside it:
   (another driver holds this initiative). Killed at any point, it continues from the file when started again (tested).
   Agents in a run never write state. A planner, plan reviewer, reviewer or decider leaves its result as JSON in the
   file named by `WK_OUT`; the loop reads it (a regular file of its worker's, not a link or a pipe, at most 256 KB),
-  takes only what that role may say (`propose()` takes well-formed definition entries and nothing else; a verdict
+  takes only what that role may say (`propose()` takes well-formed definition entries and nothing else, merged by
+  id, so what a planner does not send is kept; a verdict
   is a verdict), and records it. The file is under `/tmp`, not in the checkout: Codex's `workspace-write` sandbox
   counts `/tmp` as workspace and makes `.git` read-only (https://learn.chatgpt.com/docs/agent-approvals-security).
   The prompt ends with the file's path, and the Claude preset is given its folder (`--add-dir`): a headless Claude
@@ -227,8 +228,10 @@ returns `ask-owner` once nothing else can run. `budget.max_attempts`, `max_cost_
 - Run against live models: Claude and Codex, the pilot's six cases in up to three arms
   (`docs/evidence/live-acceptance.md`: every case passing, on Claude after three faults it found were fixed, on
   Codex first time). Codex ran as `codex exec -m gpt-6.2-sol ...` given as the agent command, not as the bare
-  `codex` preset. Not yet: a complex-tier run with a real plan reviewer, reviewer or decision, and the separate
-  worker user. Windows names are in the allowlist but untested, and stopping an
+  `codex` preset. A complex-tier run with real judges followed on Claude (`docs/evidence/2026-12-08-live-complex.md`:
+  a planted unneeded task refused by the plan reviewer, a planted flaw refused in code review, both repaired, a
+  decision settled; it passed on its second attempt, after three more faults were fixed). Not yet: the separate
+  worker user with a real model (the session's Claude sign-in is readable by root only, and was not handed over). Windows names are in the allowlist but untested, and stopping an
   agent a dead driver left behind is not done on Windows.
 - The Claude preset starts agents with `--permission-mode acceptEdits`, which approves edits only: "other shell
   commands and network requests still need an `--allowedTools` entry or a `permissions.allow` rule"

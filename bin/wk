@@ -2,7 +2,7 @@
 // wk: the work-kit command line. The same commands serve Claude Code, Codex, a shell, CI and the Yunagi Hours service.
 // State: .work/<id>.json at the repository root, committed with the work. Run `wk help` for the commands.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as W from '../lib/work.mjs';
@@ -188,7 +188,7 @@ function spawnAgent(agent, prompt, env, { cwd, root, base, user }) {
       clearTimeout(timer);
       const logDir = join(W.workDir(root), '.local', 'logs');
       mkdirSync(logDir, { recursive: true });
-      writeFileSync(join(logDir, `${env.WK_ACTOR}.log`), all + note);
+      appendFileSync(join(logDir, `${env.WK_ACTOR}.log`), all + note); // added to: a later run reuses the name
       if (unstartable) fail(new Error(unstartable)); else done({ cost_usd: reportedCost(stdout), failed: failed || reportedError(stdout) });
     };
     // Not there, or not runnable by this user: that is a set-up problem, not a failed attempt at the task.

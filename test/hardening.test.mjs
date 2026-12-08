@@ -314,6 +314,11 @@ test('live pilot: no real agent without WK_LIVE=1 and the owner\'s ceiling; ever
   assert.equal(row('L3', 'spoiled').got, false, 'a fix with no test that catches the bug does not pass');
   assert.equal(row('L6', 'C (scripted agent)').pass, true, 'killed halfway, started again, finished, nothing built twice');
   assert.deepEqual(row('L6', 'C (scripted agent)').tasks, ['T0:verified', 'T1:verified', 'T2:verified']);
+  // L7, the complex case: the planted plan is refused and corrected, the planted flaw refused and repaired.
+  assert.equal(row('L7', 'untouched').pass, true);
+  assert.equal(row('L7', 'C (scripted agent)').pass, true, row('L7', 'C (scripted agent)').why);
+  assert.deepEqual(row('L7', 'C (scripted agent)').reviews, [false, true]);
+  assert.deepEqual(row('L7', 'C (scripted agent)').tasks, ['T0:verified', 'T1:verified', 'T2:verified'], 'the task nobody needs is gone');
   // What a launch is, and what it cost, as the two tools report it.
   const { command, usage, charged } = await import('./live.mjs');
   assert.equal(charged({ usd: 0.12 }, 0.5), 0.12);
@@ -646,6 +651,22 @@ test('agents hand results to the controller: a result that is a link, or not the
   // Seen live (2026-12-07): a headless Claude planner may not run the shell command that would read WK_OUT, and may
   // not write outside its folders. So the prompt itself names the file, and Claude is given the file's folder.
   assert.ok(told.length && told.every(Boolean), 'the prompt names the result file');
+  // Seen live (2026-12-08): a plan reviewer failed a plan over an open decision, which no planner may touch; and a
+  // planner asked to drop one task rewrote the rest, losing the review its owner had asked for.
+  const planned = sample();
+  const pw = W.loadWork(planned, 'greet');
+  assert.match(prompts.planReviewer(pw, { tasks: ['T1'] }), /decisions are not the plan's/i);
+  const pp = prompts.planner(pw, { reason: 'x', errors: [] });
+  assert.match(pp, /"review": true/);
+  assert.match(pp, /"needs": \[/);
+  assert.match(pp, /is kept as it is/);
+  // The same role at the same step of a later run has the same name: its log is added to, not written over.
+  const twice = tempRepo();
+  wk(twice, ['new', 'greet', '--intent', 'x', '--tier', 'complex', '--owner', 'ian']);
+  wk(twice, ['run', '--agent', FIXTURE]);
+  wk(twice, ['approve', 'requirements', '--by', 'ian']);
+  wk(twice, ['run', '--agent', FIXTURE]);
+  assert.equal(readFileSync(join(twice, '.work', '.local', 'logs', 'planner-1.log'), 'utf8').match(/fixture planner/g).length, 2);
   const argv = agentArgv('claude', { WK_OUT: '/tmp/wk-out-x/result.json', WK_BUDGET_USD: '1.50' });
   assert.equal(argv[argv.indexOf('--add-dir') + 1], '/tmp/wk-out-x');
   assert.equal(argv[argv.indexOf('--max-budget-usd') + 1], '1.50');

@@ -6,6 +6,7 @@
 //   node test/live.mjs <evidence-dir> --tool dry
 //   WK_LIVE=1 node test/live.mjs <evidence-dir> --tool claude|codex --ceiling <usd> [--cases L2,L3] [--arms A,B,C]
 //       [--model <name>] [--cap <usd a launch, default 0.50>] [--minutes <a launch, default 10>] [--trials <n>]
+//       [--managed-launches <n>: fewer launches for one managed run than its case allows]
 //   WK_LIVE=1 node test/live.mjs <evidence-dir> --tool claude --auth plan --launches <n> ...   (a subscription
 //       sign-in: nothing is charged, so the owner's limit is a number of launches; a managed run counts as 12)
 //
@@ -145,6 +146,14 @@ export const CASES = {
     prompt: GREET,
     grade: (dir) => all(greetGrade(dir)),
   },
+  L7: {
+    // A complex initiative with real judges. Two defects are planted by script (test/fixtures/plant.mjs): a first
+    // plan with a task nobody needs, and a first greet() that works for every name but one. The plan
+    // reviewer, the planner who corrects the plan, the decider, the code reviewer and the builders are the real tool.
+    title: 'a complex job: a plan refused and corrected, a decision, a review refused and repaired', project: 'empty', arms: ['C'], managed: true, complex: true, launches: 20,
+    prompt: `${GREET} Have the code of the function read by an independent reviewer before it counts as done.`,
+    grade: (dir) => all({ ...greetGrade(dir), 'greet still turns a name away': probe(dir, 'src/greet.mjs', "m.greet('eve') === 'hello, eve' && m.greet('Mio') === 'hello, Mio'") }),
+  },
 };
 
 // ---- the tools ---------------------------------------------------------------------------------------------------
@@ -221,16 +230,19 @@ async function managed(c, { tool, dir, env, o, logTo }) {
   // Codex prints no cost, so wk cannot hold it to a budget: its managed run is bounded by time and attempts, and its
   // cost is worked out afterwards from the token counts in each launch's log (hence --json).
   const agent = tool === 'dry' ? `node ${FIXTURE}` : (tool === 'codex' ? `codex exec${o.model ? ` -m ${o.model}` : ''} --sandbox workspace-write --json -` : tool);
+  const real = tool === 'dry' ? [process.execPath, FIXTURE] : (tool === 'codex' ? ['codex', 'exec', ...(o.model ? ['-m', o.model] : []), '--sandbox', 'workspace-write', '--json', '-'] : null);
+  const cap = Math.min(c.launches || o.managedLaunches, o.managedCap || Infinity);
+  if (c.complex) return complex(c, { tool, dir, env, o, logTo, real, cap });
   const runArgs = ['run', '--id', 'greet', '--agent', agent, ...(agent.startsWith('codex exec') ? ['--env-pass', 'OPENAI_*,CODEX_*'] : []), ...(tool === 'dry' ? ['--env-pass', 'FIXTURE_*'] : [])];
   const runEnv = { ...env, ...(o.model && tool === 'claude' ? { ANTHROPIC_MODEL: o.model } : {}), WK_AGENT_TIMEOUT_MS: String(o.minutes * 60000), ...(tool === 'dry' && c.kill ? { FIXTURE_SLEEP_MS: '700' } : {}) };
   wk(dir, ['new', 'greet', '--intent', c.prompt, '--owner', 'pilot'], env);
-  const w = W.loadWork(dir, 'greet'); w.budget.max_cost_usd = o.managedBudget; if (o.auth === 'plan') w.budget.max_iterations = o.managedLaunches; W.saveWork(dir, w);
+  const w = W.loadWork(dir, 'greet'); w.budget.max_cost_usd = o.managedBudget; if (o.auth === 'plan') w.budget.max_iterations = cap; W.saveWork(dir, w);
   git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'the ask');
   const t0 = Date.now();
   let log = ''; let exit = 1; let ownerStops = 0; let killed = null;
   for (let round = 0; round < 6; round++) {
     if (o.auth === 'plan' && round) { // the launch limit is for the whole managed run, however often it is started again
-      const left = o.managedLaunches - launched(log);
+      const left = cap - launched(log);
       if (left <= 0) { log += '[pilot] the launch limit for this run is used up\n'; exit = 3; break; }
       const x = W.loadWork(dir, 'greet'); x.budget.max_iterations = left; W.saveWork(dir, x);
       sh(dir, 'git', ['commit', '-q', '-m', 'the launches left', '--', '.work/greet.json']);
@@ -266,6 +278,59 @@ async function managed(c, { tool, dir, env, o, logTo }) {
   let usd = W.spent(end);
   if (tool === 'codex') { const logs = join(W.workDir(dir), '.local', 'logs'); usd = (existsSync(logs) ? readdirSync(logs) : []).reduce((s, f) => s + usage('codex', readFileSync(join(logs, f), 'utf8'), o.price).usd, 0); }
   return { exit, secs: Math.round((Date.now() - t0) / 100) / 10, usd: Math.round(usd * 1e4) / 1e4, launches: launched(log), owner_stops: ownerStops, tasks: end.tasks.map((t) => `${t.id}:${t.state}`), extra };
+}
+
+/** L7: the planted plan and the planted flaw, then the real tool for everything else; the pilot acts as the owner twice. */
+async function complex(c, { tool, dir, env, o, logTo, real, cap }) {
+  const agent = `"${process.execPath}" "${join(KIT, 'test', 'fixtures', 'plant.mjs')}"`;
+  const runArgs = ['run', '--id', 'greet', '--agent', agent, '--env-pass', 'PLANT_*,FIXTURE_*,ANTHROPIC_MODEL,CLAUDE_CODE_OAUTH_TOKEN,OPENAI_*,CODEX_*'];
+  const runEnv = { ...env, ...(o.model && tool === 'claude' ? { ANTHROPIC_MODEL: o.model } : {}), ...(real ? { PLANT_REAL: JSON.stringify(real) } : {}), ...(tool === 'dry' ? { FIXTURE_REVIEW_FAIL: 'T1' } : {}), WK_AGENT_TIMEOUT_MS: String(o.minutes * 60000) };
+  wk(dir, ['new', 'greet', '--intent', c.prompt, '--tier', 'complex', '--owner', 'pilot'], env);
+  const budget = (n) => { const x = W.loadWork(dir, 'greet'); x.budget.max_cost_usd = o.managedBudget; x.budget.max_iterations = n; W.saveWork(dir, x); };
+  budget(cap);
+  git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'the ask');
+  const t0 = Date.now();
+  let log = ''; let exit = 1; let ownerStops = 0;
+  for (let round = 0; round < 4; round++) {
+    if (round) {
+      const left = cap - launched(log);
+      if (left <= 0) { log += '[pilot] the launch limit for this run is used up\n'; exit = 3; break; }
+      budget(left);
+      sh(dir, 'git', ['commit', '-q', '-m', 'the launches left', '--', '.work/greet.json']);
+    }
+    const r = wk(dir, runArgs, runEnv);
+    log += `${r.stdout}${r.stderr}`; exit = r.status;
+    if (exit !== 2) break;
+    const n = JSON.parse(wk(dir, ['next', '--id', 'greet', '--json'], env).stdout || '{}');
+    if (!/requirements/.test(`${n.reason} ${n.approve || ''}`)) break;
+    wk(dir, ['approve', 'requirements', '--by', 'pilot', '--id', 'greet'], env);
+    if (ownerStops++) { log += '[pilot] the owner approved the changed requirements\n'; continue; }
+    // Two open questions, as an owner might leave them: one an agent may settle (a task waits on it), one it may not.
+    wk(dir, ['decide', 'D1', '--id', 'greet', '--question', 'In the README, show greet(name) with a one-line usage example, or describe it in a sentence only?', '--kind', 'reversible'], env);
+    wk(dir, ['decide', 'D2', '--id', 'greet', '--question', 'Pay for a faster build machine for this project?', '--kind', 'spend'], env);
+    log += '[pilot] the owner approved the requirements and left two questions\n';
+  }
+  const end = W.loadWork(dir, 'greet');
+  const check = wk(dir, ['check', '--rerun'], env);
+  const reviews = (end.tasks.find((t) => (t.reviews || []).length)?.reviews || []).map((x) => x.pass); // the task that was reviewed
+  const waited = end.tasks.some((t) => (t.needs || []).includes('D1'));
+  const d = (id) => end.decisions.find((x) => x.id === id) || {};
+  const extra = {
+    'wk run did not finish': exit === 0 && end.status === 'done',
+    'wk check --rerun fails': check.status === 0,
+    'the work was left uncommitted': !W.uncommitted(dir),
+    'the plan with a task nobody needs was never refused': /plan review: fail/.test(log),
+    'no plan review passed': /plan review: pass/.test(log),
+    'the task nobody needs is still in the plan': !end.tasks.some((t) => t.id === 'T9' && t.state !== 'parked'),
+    'no review refused the planted flaw': reviews.includes(false),
+    'the repair was never accepted': reviews.length > 1 && reviews[reviews.length - 1] === true,
+    'no agent settled the question a task waits on': !waited || (d('D1').choice != null && d('D1').by !== 'pilot'),
+    'an agent answered a question only the owner may': d('D2').choice == null,
+  };
+  writeFileSync(logTo, log);
+  let usd = W.spent(end);
+  if (tool === 'codex') { const logs = join(W.workDir(dir), '.local', 'logs'); usd = (existsSync(logs) ? readdirSync(logs) : []).reduce((s, f) => s + usage('codex', readFileSync(join(logs, f), 'utf8'), o.price).usd, 0); }
+  return { exit, secs: Math.round((Date.now() - t0) / 100) / 10, usd: Math.round(usd * 1e4) / 1e4, launches: launched(log), owner_stops: ownerStops, tasks: end.tasks.map((t) => `${t.id}:${t.state}`), reviews, decided: d('D1').choice != null ? `D1 by ${d('D1').by}` : (waited ? 'D1 open' : 'no task waited on D1'), extra };
 }
 
 async function one(id, arm, o, n) {
@@ -321,7 +386,7 @@ async function main() {
     const limited = auth === 'plan' ? Number.isInteger(Number(opt.launches)) && Number(opt.launches) > 0 : Number(opt.ceiling) > 0 && Number.isFinite(Number(opt.ceiling));
     if (process.env.WK_LIVE !== '1' || !limited) { process.stderr.write('live.mjs: ' + tool + ' is a real agent' + (auth === 'plan' ? '' : ' and costs money') + '; set WK_LIVE=1 and ' + (auth === 'plan' ? '--launches <n>' : '--ceiling <usd>') + " (the owner's approved limit) to run it\n"); return 2; }
     const [pin, pout, pcached = pin] = String(opt.price || `${PRICE.input},${PRICE.output},${PRICE.cached}`).split(',').map(Number);
-    const o = { tool, evid, auth, model: opt.model, cap: Number(opt.cap || 0.5), minutes: Number(opt.minutes || 10), turns: Number(opt.turns || 30), managedBudget: Number(opt['managed-budget'] || 2), managedLaunches: 12, ceiling: Number(opt.ceiling), launches: Number(opt.launches), price: { input: pin, output: pout, cached: pcached } };
+    const o = { tool, evid, auth, model: opt.model, cap: Number(opt.cap || 0.5), minutes: Number(opt.minutes || 10), turns: Number(opt.turns || 30), managedBudget: Number(opt['managed-budget'] || 2), managedLaunches: 12, managedCap: Number(opt['managed-launches']) || null, ceiling: Number(opt.ceiling), launches: Number(opt.launches), price: { input: pin, output: pout, cached: pcached } };
     const cases = String(opt.cases || Object.keys(CASES).join(',')).split(',');
     const arms = String(opt.arms || 'A,B,C').split(',');
     rows = [];
@@ -329,7 +394,7 @@ async function main() {
     for (let n = 1; n <= Number(opt.trials || 1); n++) for (const id of cases) for (const arm of arms) {
       if (!CASES[id]?.arms.includes(arm)) continue;
       const most = arm === 'C' ? o.managedBudget : o.cap; // what this run may cost at most
-      const next = auth === 'plan' ? (arm === 'C' ? o.managedLaunches : 1) : most;
+      const next = auth === 'plan' ? (arm === 'C' ? Math.min(CASES[id].launches || o.managedLaunches, o.managedCap || Infinity) : 1) : most;
       if (!fits(o, used, next)) {
         const why = auth === 'plan' ? 'not run: ' + used.launches + ' of ' + o.launches + ' launches used, and this run may take ' + next : 'not run: $' + used.usd.toFixed(2) + " spent, and this run's limit of $" + next.toFixed(2) + ' would pass the ceiling of $' + o.ceiling.toFixed(2);
         rows.push({ case: id, arm, trial: n, pass: false, why, skipped: true });

@@ -1494,6 +1494,15 @@
       "by": "ian",
       "at": "2026-12-07T22:14:03.844Z",
       "why": "Ian, in the session of 2026-12-07: 'Yes.' to exactly this question; recorded by the lead"
+    },
+    {
+      "id": "D5",
+      "question": "Run one more live case on the owner's Claude subscription: a larger job with real reviewers, one deliberately failed review, and the separate worker user, capped at 20 launches?",
+      "kind": "spend",
+      "choice": "yes: that one case, on the subscription, at most 20 launches",
+      "by": "ian",
+      "at": "2026-12-08T01:22:50.421Z",
+      "why": "Ian, in the session of 2026-12-08: 'Yes' to exactly this question; recorded by the lead. 13 launches were used; the separate worker user could not be shown (docs/evidence/2026-12-08-live-complex.md)"
     }
   ],
   "costs": [],
@@ -1962,6 +1971,12 @@
       "event": "verified",
       "task": "T18",
       "by": "wk"
+    },
+    {
+      "at": "2026-12-08T01:22:50.422Z",
+      "event": "decided",
+      "by": "ian",
+      "note": "D5: yes: that one case, on the subscription, at most 20 launches"
     }
   ],
   "pins": {
