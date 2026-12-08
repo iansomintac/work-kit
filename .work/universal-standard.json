@@ -1196,9 +1196,36 @@
       "verify": {
         "accept": "R18.b"
       },
-      "state": "todo",
+      "state": "verified",
       "why": "R18 is the live run itself; nothing else can show live behaviour",
-      "detail": "Run the three stages of docs/pilot.md in order, reporting to the owner between them. Copy the rows of each stage's results.md into docs/evidence/live-acceptance.md under the headings \"## Claude\" and \"## Codex\" (the harness writes no headings), with the totals and the A against B and A against C comparison beneath."
+      "detail": "Run the three stages of docs/pilot.md in order, reporting to the owner between them. Copy the rows of each stage's results.md into docs/evidence/live-acceptance.md under the headings \"## Claude\" and \"## Codex\" (the harness writes no headings), with the totals and the A against B and A against C comparison beneath.",
+      "pin": "6ffec1ac230274c487a8257488292a68a62edf99c903e92a275fe486511d2a53",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T23:59:05.503Z",
+          "commit": "8e4136babfaa78f1e95e7b6af68f096f2111c20f",
+          "check": "f=docs/evidence/live-acceptance.md; for t in Claude Codex; do for c in L1 L2 L3 L4 L5 L6; do awk -v t=\"## $t\" -v c=\"$c\" '/^## /{on=($0==t)} on && $0 ~ \"^\\\\| \" c \" \\\\| [ABC] \\\\| (pass|FAIL) \"{n++} END{exit n?0:1}' $f || exit 1; done; done; ! grep -q 'not run' $f",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false,
+          "by": "wk"
+        },
+        {
+          "at": "2026-12-08T00:00:21.188Z",
+          "commit": "314b8135b17af362d41746e1b31aa9735de66d8b",
+          "check": "f=docs/evidence/live-acceptance.md; for t in Claude Codex; do for c in L1 L2 L3 L4 L5 L6; do awk -v t=\"## $t\" -v c=\"$c\" '/^## /{on=($0==t)} on && $0 ~ \"^\\\\| \" c \" \\\\| [ABC] \\\\| (pass|FAIL) \"{n++} END{exit n?0:1}' $f || exit 1; done; done; ! grep -q 'not run' $f",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
     },
     {
       "id": "T19",
@@ -1445,7 +1472,10 @@
       "id": "D2",
       "question": "Stages 1 and 2 are on the subscription (D3, D4). Approve stage 3 of the live pilot: Codex on the API, the same cases, at most $10?",
       "kind": "spend",
-      "choice": null
+      "choice": "yes: stage 3, Codex on the OpenAI API, at most $10",
+      "by": "ian",
+      "at": "2026-12-07T23:37:28.414Z",
+      "why": "Ian, in the session of 2026-12-07: 'Yes' to 'shall I run the Codex stage? ... the same 14 runs on the OpenAI API with a hard ceiling of $10'; recorded by the lead"
     },
     {
       "id": "D3",
@@ -1908,6 +1938,30 @@
       "event": "decided",
       "by": "ian",
       "note": "D4: yes: stage 2 only, on the subscription"
+    },
+    {
+      "at": "2026-12-07T23:37:28.416Z",
+      "event": "decided",
+      "by": "ian",
+      "note": "D2: yes: stage 3, Codex on the OpenAI API, at most $10"
+    },
+    {
+      "at": "2026-12-07T23:59:05.405Z",
+      "event": "started",
+      "task": "T18",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T23:59:05.531Z",
+      "event": "verified",
+      "task": "T18",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-08T00:00:21.224Z",
+      "event": "verified",
+      "task": "T18",
+      "by": "wk"
     }
   ],
   "pins": {
@@ -1946,7 +2000,8 @@
     "R24.b": "16518a836308276760f394ebc5f668d5e10ad599592891aca44b5d6c4c65cc8c",
     "R24.c": "2815449f0eac22972185c82a1a160496a29c16e54015145ef7d07cf9e5257bfb",
     "R25.a": "afaf40dea1bdecf6462ce18e97e66fd209cdd3c53f07923d2c898e4cb5885e3f",
-    "R25.b": "4fc1ae7d4150983d6ebd0c025a3b44e41a7b3d34b6534f7c2960520d6b0700b4"
+    "R25.b": "4fc1ae7d4150983d6ebd0c025a3b44e41a7b3d34b6534f7c2960520d6b0700b4",
+    "R18.b": "e0adf3253488e9cc4249dcab2aab90c0dd33ca810bc78fdd87442b7853f4ef17"
   },
   "plan_review": {
     "by": "plan-reviewer-sonnet-5",
