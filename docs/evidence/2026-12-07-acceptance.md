@@ -20,13 +20,13 @@ that make no model call). **Measured** = a command run here; **projected** = Cla
 | Prevents false completion | pass | All tasks verified but an acceptance check failing → not done, `next` says `gap`; CI `integrity` rejects hand-marked state, a swapped check and an unreconciled done |
 | Reconciles unfinished goals | pass | `reconcile` re-runs every must acceptance; the gap is closed by a new traced task, then done |
 | No long-running chat is the sole continuation | pass | `next()` is a pure function of the committed file; the loop is restartable; the Stop hook, `wk run`, a new session or the Yunagi service can each continue |
-| The tests can fail | pass | `tools/mutation.mjs`: 90/90 deliberate rule breaks caught (16 at the first acceptance; the rest added with each section below) |
+| The tests can fail | pass | `tools/mutation.mjs`: 93/93 deliberate rule breaks caught (16 at the first acceptance; the rest added with each section below) |
 | Migration from 0.1 | pass | v0.1 setup run into a throwaway home, then `install --claude`: old block replaced in place, the user's own text kept, plugin now 0.2.0, second run changes nothing |
 | Owner accepts | **open** | R12 below: waiting on Ian |
 
 Suite at the end of the day: `node --test test/*.test.mjs` → 97 tests, 97 pass, 0 fail, 0 skipped (39 at the first
 acceptance; the rest added by the hardening, the reconciliation and the owner's review, each section below). Mutation
-run: 90/90. `wk check --rerun` (both initiatives, every check re-run): passes.
+run: 93/93. `wk check --rerun` (both initiatives, every check re-run): passes.
 
 ## Efficiency against v0.1
 
@@ -227,6 +227,7 @@ Suite: `node --test test/*.test.mjs` → 95 tests, 95 pass, 0 fail, 0 skipped (a
 came later the same day: four launches (`docs/evidence/2026-12-07-live-stage1.md`), then 23 more, which found and
 fixed three faults in the managed run (`docs/evidence/2026-12-07-live-stage2.md`), then 16 on Codex, all passing
 (`docs/evidence/2026-12-07-live-stage3.md`), then a complex case with real judges on Claude, 13 launches
-(`docs/evidence/2026-12-08-live-complex.md`); 97 tests and 90/90 after them. All live rows:
+(`docs/evidence/2026-12-08-live-complex.md`); 97 tests and 90/90 after them, and 93/93 once two reviews before the
+merge had found four faults in how the loop commits a builder's work (fixed, `docs/design.md`). All live rows:
 `docs/evidence/live-acceptance.md`. Everything else in this file is
 scripted.

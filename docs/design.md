@@ -143,7 +143,11 @@ Three ways, one state file, no memory outside it:
   may neither run the shell command that would read `WK_OUT` nor write outside its folders (seen live, stage 2).
   A builder need not commit: neither tool's unattended mode lets it by default (Claude refuses `git commit`
   without an allow rule, Codex's sandbox makes `.git` read-only), so the loop commits what a builder left before
-  it runs the check, unless loose files were in the checkout before the builder started.
+  it runs the check, and only that: a file that was loose before the builder started and is as it was (the
+  owner's own, or something the task's check wrote) stays loose, and nothing under `.work/` is committed with
+  it, staged or not; a removal the builder staged is committed too. A commit the loop cannot make is a failed
+  attempt, as it is in a worktree (these four
+  found in the two reviews before the merge).
 
 Restartable is not automatic. `wk run` is restartable: any kill loses nothing. It becomes automatic when something
 runs it again, and the simplest supported thing is a timer on one host, because a second `wk run` is harmless:

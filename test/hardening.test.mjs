@@ -505,13 +505,46 @@ test('a builder that may not commit (a headless Claude without allow rules, Code
   assert.match(told, /file-editing tools/);
   assert.match(told, /refused command has done nothing/);
   assert.match(told, /the driver commits/);
-  // Loose files that were there before the builder started are somebody else's: they are not swept into a commit.
+  // Loose files that were there before the builder started are somebody else's: the builder's work is committed,
+  // they are not.
+  const out = (cwd, ...a) => spawnSync('git', a, { cwd, encoding: 'utf8' }).stdout;
   const mixed = sample();
   git(mixed, 'add', '-A'); git(mixed, 'commit', '-q', '-m', 'plan');
   writeFileSync(join(mixed, 'notes.txt'), 'the owner was in the middle of this\n');
   assert.equal(wk(mixed, ['run', '--agent', FIXTURE], { env: { FIXTURE_NO_COMMIT: '1' } }).code, EXIT.done);
-  assert.match(spawnSync('git', ['status', '--porcelain'], { cwd: mixed, encoding: 'utf8' }).stdout, /^\?\? notes\.txt$/m);
-  assert.doesNotMatch(spawnSync('git', ['log', '--format=%s'], { cwd: mixed, encoding: 'utf8' }).stdout, /left uncommitted/);
+  assert.equal(out(mixed, 'status', '--porcelain').trim(), '?? notes.txt', 'only the owner\'s file is still loose');
+  assert.match(out(mixed, 'log', '--format=%s'), /^T1: work the builder left uncommitted$/m);
+  assert.doesNotMatch(out(mixed, 'log', '--name-only', '--format='), /notes\.txt/);
+  // Found in review. What a builder staged under .work/ is not committed with its work.
+  const staged = sample();
+  git(staged, 'add', '-A'); git(staged, 'commit', '-q', '-m', 'plan');
+  assert.equal(wk(staged, ['run', '--agent', FIXTURE], { env: { FIXTURE_NO_COMMIT: '1', FIXTURE_STAGE: '1' } }).code, EXIT.done);
+  const byLoop = out(staged, 'log', '--grep', 'left uncommitted', '--name-only', '--format=');
+  assert.match(byLoop, /src\/greet\.mjs/);
+  assert.doesNotMatch(byLoop, /\.work\//);
+  // Found in the second review. A removal the builder staged (`git rm`) is committed: nothing is left for `git add`
+  // to find at that path, and that is not a failure.
+  const removed = sample();
+  writeFileSync(join(removed, 'old.txt'), 'to be removed\n');
+  git(removed, 'add', '-A'); git(removed, 'commit', '-q', '-m', 'plan');
+  const rm = wk(removed, ['run', '--agent', FIXTURE], { env: { FIXTURE_NO_COMMIT: '1', FIXTURE_RM: 'old.txt' } });
+  assert.equal(rm.code, EXIT.done, rm.out + rm.err);
+  assert.doesNotMatch(out(removed, 'ls-files'), /old\.txt/);
+  assert.equal(out(removed, 'status', '--porcelain').trim(), '');
+  // A file the task's own check leaves behind is not the builder's work either.
+  const art = sample();
+  const aw = W.loadWork(art, 'greet'); aw.tasks[0].verify = { run: 'echo ran >> check-artifact.txt; test -d src' }; W.saveWork(art, aw);
+  git(art, 'add', '-A'); git(art, 'commit', '-q', '-m', 'plan');
+  assert.equal(wk(art, ['run', '--agent', FIXTURE], { env: { FIXTURE_NO_COMMIT: '1' } }).code, EXIT.done);
+  assert.doesNotMatch(out(art, 'log', '--name-only', '--format='), /check-artifact/);
+  assert.match(out(art, 'log', '--format=%s'), /^T2: work the builder left uncommitted$/m);
+  // A commit the loop cannot make is a failed attempt, as it is in a worktree: never "done" with nothing committed.
+  const unsigned = sample();
+  git(unsigned, 'add', '-A'); git(unsigned, 'commit', '-q', '-m', 'plan');
+  for (const [k, v] of [['commit.gpgsign', 'true'], ['gpg.format', 'ssh'], ['gpg.ssh.program', '/bin/false'], ['user.signingkey', '/nonexistent']]) git(unsigned, 'config', k, v);
+  const u = wk(unsigned, ['run', '--agent', FIXTURE], { env: { FIXTURE_NO_COMMIT: '1' } });
+  assert.equal(u.code, EXIT.stopped, u.out + u.err);
+  assert.match(W.loadWork(unsigned, 'greet').tasks[0].last_failure, /could not be committed/);
 });
 
 test('an agent that fails without changing anything is not the task\'s failure: the run waits, tries again, then stops and parks nothing', () => {

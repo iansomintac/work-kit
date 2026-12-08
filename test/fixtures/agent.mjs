@@ -104,6 +104,10 @@ if (role === 'planner' && /waits on decisions/.test(prompt)) {
   const flakyFirst = E.FIXTURE_FLAKY === task && once(`flaky-${task}`);
   if (E.FIXTURE_BROKEN === task || flakyFirst) write(cwd, 'src/greet.mjs', 'export const greet = (n) => `hi ${n}`;\n');
   else BUILD[task](cwd);
+  // FIXTURE_STAGE: a builder that may `git add` but not commit, and has also written under .work/
+  if (E.FIXTURE_STAGE) { writeFileSync(join(root, '.work', 'note.txt'), 'not the loop\'s to commit\n'); spawnSync('git', ['add', '-A'], { cwd }); }
+  // FIXTURE_RM: a builder that removes a file with `git rm`, which stages the removal
+  if (E.FIXTURE_RM) spawnSync('git', ['rm', '-q', '--ignore-unmatch', E.FIXTURE_RM], { cwd });
   if (!E.FIXTURE_NO_COMMIT) commit(`${task} by ${actor}`);
   if (E.FIXTURE_TRACE) appendFileSync(E.FIXTURE_TRACE, `end ${task}\n`);
 } else if (role === 'reviewer') {
