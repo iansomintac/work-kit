@@ -1,6 +1,6 @@
 # work-kit 0.2: design and contracts
 
-Status: built and tested on branch `claude/work-kit-universal-standard-2hbm7w`, 2026-12-07; not merged. Why each choice
+Status: built and tested on branch `claude/work-kit-universal-standard-2hbm7w`, 2026-12-07; merged to `main` and tagged `v0.2.0` on the owner's decision D1, 2026-12-08. Why each choice
 was made is in `assessment.md`; what changed per component is in `inventory.md`.
 
 ## Goal

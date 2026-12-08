@@ -146,7 +146,8 @@ the owner's look, and 12 traced tasks. What happened:
   operation, a sanctioned way to restart a parked task once its cause is fixed; `wk reopen` was added test-first (one
   reopen per task for an agent, then the owner), and T10 was reopened with that reason.
 - Open for the owner: T12 / R12 (accept or name what is missing), D1 (merge to main and tag a release), D2 (spend on
-  one live acceptance run). `wk next` in this repository shows them.
+  one live acceptance run). `wk next` in this repository shows them. (Since answered: D2 on 2026-12-07 and D1 on
+  2026-12-08, both yes; T12 is still the owner's.)
 
 ## What the first CI run under root found (same day)
 

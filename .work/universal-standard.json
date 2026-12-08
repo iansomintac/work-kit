@@ -1466,7 +1466,10 @@
       "id": "D1",
       "question": "Merge work-kit 0.2 into main and tag a release?",
       "kind": "merge-default-branch",
-      "choice": null
+      "choice": "yes: merge pull request 3 into main and tag v0.2.0",
+      "by": "ian",
+      "at": "2026-12-08T06:25:13.518Z",
+      "why": "Ian, in the session of 2026-12-08: 'Yeah' to 'Shall I merge it?', after being told a yes means main is backed up, the pull request merged and version 0.2.0 tagged; recorded by the lead. Two independent reviews came first; their four findings are fixed in 7506f1d."
     },
     {
       "id": "D2",
@@ -1977,6 +1980,12 @@
       "event": "decided",
       "by": "ian",
       "note": "D5: yes: that one case, on the subscription, at most 20 launches"
+    },
+    {
+      "at": "2026-12-08T06:25:13.520Z",
+      "event": "decided",
+      "by": "ian",
+      "note": "D1: yes: merge pull request 3 into main and tag v0.2.0"
     }
   ],
   "pins": {
