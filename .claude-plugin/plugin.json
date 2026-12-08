@@ -1,0 +1,9 @@
+{
+  "name": "work-kit",
+  "version": "0.2.0",
+  "description": "One method from request to verified outcome: requirements, traced tasks, checks that decide done, continuation from committed state. Works in Claude Code and Codex.",
+  "author": { "name": "work-kit" },
+  "skills": "./skills/",
+  "agents": ["./agents/implementer.md", "./agents/reviewer.md", "./agents/research.md"],
+  "hooks": "./hooks/hooks.json"
+}

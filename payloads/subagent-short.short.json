@@ -1,9 +1,0 @@
-{
-  "hook": "subagent-short",
-  "args": [],
-  "expect": "allow",
-  "stdin": {
-    "hook_event_name": "SubagentStop",
-    "last_assistant_message": "Done. Tests pass."
-  }
-}

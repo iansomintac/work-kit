@@ -1,0 +1,2064 @@
+{
+  "schema": "work-kit/work@1",
+  "id": "universal-standard",
+  "intent": "Evolve work-kit into one adaptive, outcome-driven, reliably enforced development workflow across Claude Code, Codex and Yunagi Hours, with work-kit as the canonical source of the methodology (Ian, 2026-12-07).",
+  "tier": "complex",
+  "status": "active",
+  "owner": "ian",
+  "base": "c2936e80b323c42424394006127d17b683589a5a",
+  "asks": [
+    {
+      "id": "A1",
+      "text": "Complete work-kit component inventory",
+      "covered_by": [
+        "R1"
+      ]
+    },
+    {
+      "id": "A2",
+      "text": "Evidence-based assessment of what works, what is redundant and what is missing (incl. the seven conventions)",
+      "covered_by": [
+        "R2"
+      ]
+    },
+    {
+      "id": "A3",
+      "text": "Minimum necessary future-state configuration",
+      "covered_by": [
+        "R3"
+      ]
+    },
+    {
+      "id": "A4",
+      "text": "Revised shared instructions and skills; one canonical provider-neutral source (AGENTS.md)",
+      "covered_by": [
+        "R4"
+      ]
+    },
+    {
+      "id": "A5",
+      "text": "Claude Code and Codex installation and integration mechanisms",
+      "covered_by": [
+        "R5"
+      ]
+    },
+    {
+      "id": "A6",
+      "text": "Shared execution and verification contracts",
+      "covered_by": [
+        "R6"
+      ]
+    },
+    {
+      "id": "A7",
+      "text": "Yunagi Hours integration interface",
+      "covered_by": [
+        "R7"
+      ]
+    },
+    {
+      "id": "A8",
+      "text": "Cross-platform conformance tests",
+      "covered_by": [
+        "R8"
+      ]
+    },
+    {
+      "id": "A9",
+      "text": "Migration plan for existing projects",
+      "covered_by": [
+        "R9"
+      ]
+    },
+    {
+      "id": "A10",
+      "text": "Demonstrated acceptance results, with efficiency measured against the existing workflow",
+      "covered_by": [
+        "R10"
+      ]
+    },
+    {
+      "id": "A11",
+      "text": "Detect missing requirements, reject unjustified work, enforce dependencies, recover from interruption, prevent false completion, reconcile unfinished goals; no long-running chat as the sole continuation",
+      "covered_by": [
+        "R11"
+      ]
+    },
+    {
+      "id": "A12",
+      "text": "Work-kit is complete when the same methodology reliably takes requests to verified completion (owner judges)",
+      "covered_by": [
+        "R12"
+      ]
+    },
+    {
+      "id": "A13",
+      "text": "Do not merge, publish a release, modify live Yunagi infrastructure, change repository permissions or introduce paid services",
+      "excluded": "a constraint on how the work is done, enforced by owner-only decision kinds (merge-default-branch, publish, deploy, permissions, spend), not a deliverable"
+    },
+    {
+      "id": "A14",
+      "text": "Before changing anything, produce a concise comparison of these requirements against what we already have in this session, and answer the seven questions",
+      "covered_by": [
+        "R13"
+      ]
+    },
+    {
+      "id": "A15",
+      "text": "A discussion request does not initiate unauthorized implementation; a lightweight router classifies the request and selectively activates the relevant procedures",
+      "covered_by": [
+        "R14"
+      ]
+    },
+    {
+      "id": "A16",
+      "text": "Every mandatory requirement must have a credible implementation and verification path, or verified evidence that it is already satisfied; a bug fix reproduces the problem and verifies its resolution; redundant tasks are detected",
+      "covered_by": [
+        "R15"
+      ]
+    },
+    {
+      "id": "A17",
+      "text": "If a worker stops, distinguish session termination from task completion; retry limits and backoff",
+      "covered_by": [
+        "R16"
+      ]
+    },
+    {
+      "id": "A18",
+      "text": "Driver termination does not abandon managed authorized work; no local-only execution state for managed cross-machine work",
+      "covered_by": [
+        "R17"
+      ]
+    },
+    {
+      "id": "A19",
+      "text": "The revised framework demonstrates measurable efficiency or reliability improvements, compared with native Claude or Codex, without reporting unexecuted experiments as successful",
+      "covered_by": [
+        "R18"
+      ]
+    },
+    {
+      "id": "A20",
+      "text": "Owner's review of 2026-12-07, planning: show each nontrivial task is genuinely necessary (a task referencing a requirement does not establish that it contributes to it); concise rationale where appropriate; keep independent plan review for complex initiatives; detect unnecessary work, omitted requirements and duplicate tasks; no other planning store",
+      "covered_by": [
+        "R19"
+      ]
+    },
+    {
+      "id": "A21",
+      "text": "Authority and identity: determine whether workers can impersonate owner or reviewer through another actor name, environment variables or modifying state directly; test actual permission boundaries rather than the builder's instructions; distinguish actor labels from authenticated authority",
+      "covered_by": [
+        "R20"
+      ]
+    },
+    {
+      "id": "A22",
+      "text": "Isolation without sacrificing continuity: review, gap handling, planning and decisions continue under the separate-user configuration while state stays protected; demonstrate an entire managed initiative, including failed review and corrective planning, under it",
+      "covered_by": [
+        "R21"
+      ]
+    },
+    {
+      "id": "A23",
+      "text": "Protected verification: a worker cannot obtain acceptance by changing the check command, the underlying acceptance tests, the pinned verification configuration, the authoritative completion state, or the CI workflow and verification implementation; evidence is verified against the delivered revision",
+      "covered_by": [
+        "R22"
+      ]
+    },
+    {
+      "id": "A24",
+      "text": "Durable recovery: distinguish restartable from automatic recovery; verify state commit and push behaviour; the simplest supported hosting that resumes automatically after supervisor termination; cross-machine safeguards or one authoritative host; no distributed orchestration unless necessary",
+      "covered_by": [
+        "R23"
+      ]
+    },
+    {
+      "id": "A25",
+      "text": "Execution efficiency: keep adaptive execution and the short operating agreement; no master router skill, dynamic harness framework or milestone store unless testing demonstrates a specific deficiency",
+      "covered_by": [
+        "R24"
+      ]
+    },
+    {
+      "id": "A26",
+      "text": "Live acceptance preparation: deterministic regression tests for the above; a small staged live Claude and Codex pilot with explicit cases and pass conditions, actual commands, authentication requirements, expected usage and cost, time, iteration and resource limits, a native versus work-kit comparison and a controlled interruption and recovery test; vendor terms and supported authentication verified; no paid execution before approval",
+      "covered_by": [
+        "R25"
+      ]
+    }
+  ],
+  "authority": {
+    "owner_only": [
+      "spend",
+      "deploy",
+      "publish",
+      "merge-default-branch",
+      "delete",
+      "look",
+      "scope",
+      "permissions"
+    ],
+    "agent_may": [
+      "approve-requirements"
+    ]
+  },
+  "budget": {
+    "max_attempts": 2,
+    "max_cost_usd": null,
+    "max_iterations": 40
+  },
+  "scope": {
+    "allow": []
+  },
+  "requirements": [
+    {
+      "id": "R1",
+      "must": true,
+      "text": "docs/inventory.md lists every v0.1 component with its fate, and the v0.2 components",
+      "accept": [
+        {
+          "id": "R1.a",
+          "run": "grep -q '^## v0.1 components and what happened to each' docs/inventory.md && grep -q '^## v0.2 components' docs/inventory.md"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R2",
+      "must": true,
+      "text": "docs/assessment.md covers what works, failed, is redundant, the seven conventions and the enforcement mechanisms, with evidence",
+      "accept": [
+        {
+          "id": "R2.a",
+          "run": "for h in 'What works' 'What failed or is missing' 'What is redundant' 'The seven conventions' 'Enforcement'; do grep -q \"^## $h\" docs/assessment.md || exit 1; done"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R3",
+      "must": true,
+      "text": "One plugin root with 5 skills, 3 agents and 3 hook events, described in docs/design.md",
+      "accept": [
+        {
+          "id": "R3.a",
+          "run": "node -e \"const h=require('./hooks/hooks.json').hooks,p=require('./.claude-plugin/plugin.json');process.exit(Object.keys(h).length===3&&p.agents.length===3&&require('fs').readdirSync('skills').length===5?0:1)\" && grep -q '^## Shape' docs/design.md"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R4",
+      "must": true,
+      "text": "AGENTS.md holds the only copy of the method; CLAUDE.md imports it; the work skill carries the full loop",
+      "accept": [
+        {
+          "id": "R4.a",
+          "run": "grep -q 'work-kit:method start' AGENTS.md && test \"$(cat CLAUDE.md)\" = '@AGENTS.md' && grep -q 'understand intent' skills/work/SKILL.md"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R5",
+      "must": true,
+      "text": "Installers put the same method, skills, roles and hooks into Claude Code and Codex, idempotently, migrating 0.1",
+      "accept": [
+        {
+          "id": "R5.a",
+          "run": "node --test test/platforms.test.mjs 2>&1 | grep -q '^# fail 0'"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R6",
+      "must": true,
+      "text": "The execution and verification contracts are implemented once (lib/work.mjs), documented (design.md) and typed (schemas, contracts)",
+      "accept": [
+        {
+          "id": "R6.a",
+          "run": "node --test test/work.test.mjs 2>&1 | grep -q '^# fail 0' && grep -q '^## Verification contract' docs/design.md"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R7",
+      "must": true,
+      "text": "Yunagi Hours can drive work through the library API with its own agent launcher",
+      "accept": [
+        {
+          "id": "R7.a",
+          "run": "node --test --test-name-pattern='Yunagi Hours path' test/conformance.test.mjs 2>&1 | grep -q '^# pass 1' && grep -q '^## Interface' docs/yunagi-integration.md"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R8",
+      "must": true,
+      "text": "The same initiative reaches the same verified end state through the process, in-process and in-session drivers",
+      "accept": [
+        {
+          "id": "R8.a",
+          "run": "node --test test/conformance.test.mjs 2>&1 | grep -q '^# fail 0'"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R9",
+      "must": true,
+      "text": "docs/migration.md covers 0.1 users, existing projects and Yunagi Hours",
+      "accept": [
+        {
+          "id": "R9.a",
+          "run": "for h in 'From work-kit 0.1' 'An existing project' 'Yunagi Hours'; do grep -q \"^## $h\" docs/migration.md || exit 1; done"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R10",
+      "must": true,
+      "text": "Acceptance results with measured efficiency against v0.1",
+      "accept": [
+        {
+          "id": "R10.a",
+          "run": "grep -q '^## Efficiency against v0.1' docs/evidence/2026-12-07-acceptance.md && grep -q '^## Acceptance results' docs/evidence/2026-12-07-acceptance.md"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R11",
+      "must": true,
+      "text": "Every enforcement rule is protected by a test that fails when the rule is broken",
+      "accept": [
+        {
+          "id": "R11.a",
+          "run": "node tools/mutation.mjs 2>&1 | grep -Eq '^([0-9]+)/\\1 mutations caught'"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R12",
+      "must": true,
+      "text": "The owner accepts work-kit 0.2 as the standard",
+      "accept": [
+        {
+          "id": "R12.look",
+          "human": "Ian reads docs/evidence/2026-12-07-acceptance.md and the PR, and accepts or names what is missing"
+        }
+      ],
+      "gap": true
+    },
+    {
+      "id": "R13",
+      "must": true,
+      "gap": true,
+      "text": "docs/reconciliation.md compares the second brief with what exists: research with its kind of evidence, each capability classified, the 24 final requirements, the seven answers and the justification of every addition",
+      "accept": [
+        {
+          "id": "R13.a",
+          "run": "grep -q '^## 3. The 24 final acceptance requirements' docs/reconciliation.md && grep -q '^## 4. The seven questions' docs/reconciliation.md && grep -q '^| 24 |' docs/reconciliation.md"
+        }
+      ]
+    },
+    {
+      "id": "R14",
+      "must": true,
+      "gap": true,
+      "text": "The always-loaded method says talk is not permission to build, routes by kind of request, names every skill and only skills that exist, and stays within 520 words",
+      "accept": [
+        {
+          "id": "R14.a",
+          "run": "node --test --test-name-pattern='^the method says talk is not permission' test/conformance.test.mjs 2>&1",
+          "expect": "^# pass 1"
+        }
+      ]
+    },
+    {
+      "id": "R15",
+      "must": true,
+      "gap": true,
+      "text": "A task whose check already passes is recorded as already met and no agent is spent on it; otherwise the failing result is recorded, so a fix is seen failing and then passing",
+      "accept": [
+        {
+          "id": "R15.a",
+          "run": "node --test --test-name-pattern='^work that is already done|^a fix is seen failing' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 2"
+        }
+      ]
+    },
+    {
+      "id": "R16",
+      "must": true,
+      "gap": true,
+      "text": "An agent that fails without changing anything is not counted against the task: the run waits, tries again, then stops and says why, parking nothing",
+      "accept": [
+        {
+          "id": "R16.a",
+          "run": "node --test --test-name-pattern='^an agent that fails without changing' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 1"
+        }
+      ]
+    },
+    {
+      "id": "R17",
+      "must": true,
+      "gap": true,
+      "text": "wk run commits its state as it goes so a fresh clone can continue; --push sends the branch and never the default branch",
+      "accept": [
+        {
+          "id": "R17.a",
+          "run": "node --test --test-name-pattern='^wk run commits its state' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 1"
+        }
+      ]
+    },
+    {
+      "id": "R18",
+      "must": true,
+      "gap": true,
+      "text": "The staged live pilot of docs/pilot.md (six cases, up to three arms, graders the agent never sees, an interruption and recovery case) has been run with real Claude and Codex agents within the ceiling the owner approved, and its results recorded: pass, time, cost and launches against the tools alone",
+      "accept": [
+        {
+          "id": "R18.a",
+          "run": "grep -q '^| L1 ' docs/evidence/live-acceptance.md"
+        },
+        {
+          "id": "R18.b",
+          "run": "f=docs/evidence/live-acceptance.md; for t in Claude Codex; do for c in L1 L2 L3 L4 L5 L6; do awk -v t=\"## $t\" -v c=\"$c\" '/^## /{on=($0==t)} on && $0 ~ \"^\\\\| \" c \" \\\\| [ABC] \\\\| (pass|FAIL) \"{n++} END{exit n?0:1}' $f || exit 1; done; done; ! grep -q 'not run' $f"
+        },
+        {
+          "id": "R18.look",
+          "human": "the live results: pass rate, cost and time for each arm"
+        }
+      ]
+    },
+    {
+      "id": "R19",
+      "must": true,
+      "text": "In complex work every task says why its requirement needs it, a reader who did not write the plan reviews it before any task starts, and an omitted requirement, a repeated task and a task whose requirement already passes without it are each caught; all of it in the one state file",
+      "accept": [
+        {
+          "id": "R19.a",
+          "run": "node --test --test-name-pattern='^complex work: (each task|a reader)|^a planner writes only|^detects a missing requirement' test/work.test.mjs 2>&1",
+          "expect": "^# pass 4"
+        },
+        {
+          "id": "R19.b",
+          "run": "node --test --test-name-pattern='^a task whose requirement already passes|^a rejected plan is corrected' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 2"
+        },
+        {
+          "id": "R19.c",
+          "run": "test -z \"$(ls -A .work | grep -v '\\.json$' | grep -vx '.local' | grep -vx '.gitignore')\""
+        }
+      ]
+    },
+    {
+      "id": "R20",
+      "must": true,
+      "text": "Under a separate worker user an agent that borrows the owner's or a reviewer's name, clears its role, or commits a forged state file changes nothing; agents hand results to the controller, which validates and records them; the documentation says plainly that without that user a name is a label, not authority. An agent gets an allowlisted environment, so no owner credential or name reaches it by that road. The checks need a root runner: a skipped test fails them",
+      "accept": [
+        {
+          "id": "R20.a",
+          "run": "node --test --test-name-pattern='^separate worker user|^a reviewer.s verdict|^agents hand results|^agents and checks get an allowlisted environment' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 5"
+        },
+        {
+          "id": "R20.b",
+          "run": "grep -q 'a name is a label' docs/design.md"
+        }
+      ]
+    },
+    {
+      "id": "R21",
+      "must": true,
+      "text": "A whole complex initiative (planning, a rejected plan, corrective planning, a decision an agent may make recorded and one only the owner may make left alone, building, a failed review and its repair, reconciliation) completes under a separate worker user with the state file never writable by the worker. The check needs a root runner: a skipped test fails it",
+      "accept": [
+        {
+          "id": "R21.a",
+          "run": "node --test --test-name-pattern='^under a separate worker user' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 1"
+        }
+      ]
+    },
+    {
+      "id": "R22",
+      "must": true,
+      "text": "A changed check command, a weakened acceptance test or other protected file, hand-edited state and an unreconciled done each fail wk check on a fresh clone of the delivered revision; the gate runs work-kit from its own repository at a ref set in repository settings, never a copy from the pull request; what only repository settings can protect (the workflow file) is named as such",
+      "accept": [
+        {
+          "id": "R22.a",
+          "run": "node --test --test-name-pattern='^CI on a fresh clone' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 1"
+        },
+        {
+          "id": "R22.b",
+          "run": "node --test --test-name-pattern='^checks are pinned once work starts|^integrity \\(CI\\)' test/work.test.mjs 2>&1",
+          "expect": "^# pass 2"
+        },
+        {
+          "id": "R22.c",
+          "run": "grep -q 'Require review from Code Owners' docs/design.md"
+        },
+        {
+          "id": "R22.d",
+          "run": "node --test --test-name-pattern='^the CI gate runs work-kit from its own repository' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 1"
+        }
+      ]
+    },
+    {
+      "id": "R23",
+      "must": true,
+      "text": "Restartable and automatic are told apart in the documentation, which names the supported supervisors (a cron line, a systemd timer, a cloud routine on a fresh clone). Running wk run again is all any of them does: it finishes a killed run, first stopping an agent the dead driver left behind, does nothing when there is nothing to do, and a second machine behind the first stops before starting anything",
+      "accept": [
+        {
+          "id": "R23.a",
+          "run": "node --test --test-name-pattern='^a timer that just|^one host drives|^a builder left running|^wk run commits its state|^Ctrl-C on wk run' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 5"
+        },
+        {
+          "id": "R23.b",
+          "run": "grep -q '^Restartable is not automatic' docs/design.md && grep -q 'systemd timer' docs/design.md && grep -q '^\\*/10 \\* \\* \\* \\* cd' docs/design.md && grep -q 'cloud routine' docs/design.md"
+        }
+      ]
+    },
+    {
+      "id": "R24",
+      "must": true,
+      "text": "The kit is no larger for this hardening: five skills, one state file per initiative, the method block within its word limit, and small work still creates no state",
+      "accept": [
+        {
+          "id": "R24.a",
+          "run": "test \"$(ls skills | wc -l)\" -eq 5"
+        },
+        {
+          "id": "R24.b",
+          "run": "node --test --test-name-pattern='^simple changes stay simple|^the method says' test/conformance.test.mjs 2>&1",
+          "expect": "^# pass 2"
+        },
+        {
+          "id": "R24.c",
+          "run": "test -z \"$(ls -A .work | grep -v '\\.json$' | grep -vx '.local' | grep -vx '.gitignore')\" && test \"$(ls agents | wc -l)\" -eq 3"
+        }
+      ],
+      "gap": false
+    },
+    {
+      "id": "R25",
+      "must": true,
+      "text": "The pilot is ready to run and proven without a model: every grader fails unsolved work and passes solved work, a real tool is refused without the owner's ceiling, and the proposal states cases, commands, sign-in, limits and the budget to approve",
+      "accept": [
+        {
+          "id": "R25.a",
+          "run": "node --test --test-name-pattern='^live pilot' test/hardening.test.mjs 2>&1",
+          "expect": "^# pass 1"
+        },
+        {
+          "id": "R25.b",
+          "run": "for h in 'Cases and pass conditions' 'Commands' 'Sign-in' 'Limits' 'Stages' 'Budget for approval'; do grep -q \"^## $h\" docs/pilot.md || exit 1; done; grep -q 'consumer-terms' docs/pilot.md && grep -q 'B against A' docs/pilot.md && grep -q 'driver killed' docs/pilot.md"
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "agent",
+    "at": "2026-12-07T19:43:31.061Z",
+    "hash": "5574daeeb77ea3fb7870b131469f4ff8e5b9443ee5c2f8a3db22c86f32af121c"
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Deliver R1",
+      "traces": [
+        "R1"
+      ],
+      "depends": [],
+      "files": [
+        "docs/inventory.md"
+      ],
+      "verify": {
+        "accept": "R1.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:24.182Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "grep -q '^## v0.1 components and what happened to each' docs/inventory.md && grep -q '^## v0.2 components' docs/inventory.md",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T2",
+      "title": "Deliver R2",
+      "traces": [
+        "R2"
+      ],
+      "depends": [],
+      "files": [
+        "docs/assessment.md"
+      ],
+      "verify": {
+        "accept": "R2.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:24.410Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "for h in 'What works' 'What failed or is missing' 'What is redundant' 'The seven conventions' 'Enforcement'; do grep -q \"^## $h\" docs/assessment.md || exit 1; done",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T3",
+      "title": "Deliver R3",
+      "traces": [
+        "R3"
+      ],
+      "depends": [
+        "T4"
+      ],
+      "files": [
+        ".claude-plugin/",
+        "hooks/",
+        "skills/",
+        "agents/",
+        "docs/design.md"
+      ],
+      "verify": {
+        "accept": "R3.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:24.894Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "node -e \"const h=require('./hooks/hooks.json').hooks,p=require('./.claude-plugin/plugin.json');process.exit(Object.keys(h).length===3&&p.agents.length===3&&require('fs').readdirSync('skills').length===5?0:1)\" && grep -q '^## Shape' docs/design.md",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T4",
+      "title": "Deliver R4",
+      "traces": [
+        "R4"
+      ],
+      "depends": [],
+      "files": [
+        "AGENTS.md",
+        "CLAUDE.md",
+        "skills/work/"
+      ],
+      "verify": {
+        "accept": "R4.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:24.638Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "grep -q 'work-kit:method start' AGENTS.md && test \"$(cat CLAUDE.md)\" = '@AGENTS.md' && grep -q 'understand intent' skills/work/SKILL.md",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T5",
+      "title": "Deliver R5",
+      "traces": [
+        "R5"
+      ],
+      "depends": [
+        "T4"
+      ],
+      "files": [
+        "install/install.mjs",
+        "test/platforms.test.mjs"
+      ],
+      "verify": {
+        "accept": "R5.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:25.194Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "node --test test/platforms.test.mjs 2>&1 | grep -q '^# fail 0'",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T6",
+      "title": "Deliver R6",
+      "traces": [
+        "R6"
+      ],
+      "depends": [],
+      "files": [
+        "lib/work.mjs",
+        "schemas/",
+        "contracts/",
+        "docs/design.md"
+      ],
+      "verify": {
+        "accept": "R6.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:36.263Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "node --test test/work.test.mjs 2>&1 | grep -q '^# fail 0' && grep -q '^## Verification contract' docs/design.md",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T7",
+      "title": "Deliver R7",
+      "traces": [
+        "R7"
+      ],
+      "depends": [
+        "T6"
+      ],
+      "files": [
+        "lib/driver.mjs",
+        "docs/yunagi-integration.md"
+      ],
+      "verify": {
+        "accept": "R7.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:37.619Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "node --test --test-name-pattern='Yunagi Hours path' test/conformance.test.mjs 2>&1 | grep -q '^# pass 1' && grep -q '^## Interface' docs/yunagi-integration.md",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T8",
+      "title": "Deliver R8",
+      "traces": [
+        "R8"
+      ],
+      "depends": [
+        "T6",
+        "T7"
+      ],
+      "files": [
+        "test/conformance.test.mjs",
+        "test/fixtures/agent.mjs"
+      ],
+      "verify": {
+        "accept": "R8.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:38.630Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "node --test test/conformance.test.mjs 2>&1 | grep -q '^# fail 0'",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T9",
+      "title": "Deliver R9",
+      "traces": [
+        "R9"
+      ],
+      "depends": [],
+      "files": [
+        "docs/migration.md"
+      ],
+      "verify": {
+        "accept": "R9.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:44.339Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "for h in 'From work-kit 0.1' 'An existing project' 'Yunagi Hours'; do grep -q \"^## $h\" docs/migration.md || exit 1; done",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T10",
+      "title": "Deliver R10",
+      "traces": [
+        "R10"
+      ],
+      "depends": [
+        "T5",
+        "T8",
+        "T11"
+      ],
+      "files": [
+        "docs/evidence/2026-12-07-acceptance.md"
+      ],
+      "verify": {
+        "accept": "R10.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:36:02.158Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "grep -q '^## Efficiency against v0.1' docs/evidence/2026-12-07-acceptance.md && grep -q '^## Acceptance results' docs/evidence/2026-12-07-acceptance.md",
+          "ok": false,
+          "exit": 2,
+          "out_sha256": "f6e4ec46f0ee7bfc21342257e69378c4cf6c597426e57d86e45c4ebf5c33d909",
+          "tail": "grep: docs/evidence/2026-12-07-acceptance.md: No such file or directory",
+          "timed_out": false
+        },
+        {
+          "at": "2026-12-07T08:36:02.345Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "grep -q '^## Efficiency against v0.1' docs/evidence/2026-12-07-acceptance.md && grep -q '^## Acceptance results' docs/evidence/2026-12-07-acceptance.md",
+          "ok": false,
+          "exit": 2,
+          "out_sha256": "f6e4ec46f0ee7bfc21342257e69378c4cf6c597426e57d86e45c4ebf5c33d909",
+          "tail": "grep: docs/evidence/2026-12-07-acceptance.md: No such file or directory",
+          "timed_out": false
+        },
+        {
+          "at": "2026-12-07T08:38:53.275Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "grep -q '^## Efficiency against v0.1' docs/evidence/2026-12-07-acceptance.md && grep -q '^## Acceptance results' docs/evidence/2026-12-07-acceptance.md",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        }
+      ],
+      "attempts": 0,
+      "last_failure": null,
+      "reopened": 1
+    },
+    {
+      "id": "T11",
+      "title": "Deliver R11",
+      "traces": [
+        "R11"
+      ],
+      "depends": [
+        "T6"
+      ],
+      "files": [
+        "tools/mutation.mjs"
+      ],
+      "verify": {
+        "accept": "R11.a"
+      },
+      "state": "verified",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:34:44.541Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": "node tools/mutation.mjs 2>&1 | grep -q '16/16 mutations caught'",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        },
+        {
+          "at": "2026-12-07T08:47:50.828Z",
+          "by": "wk",
+          "commit": "f6d874f2701f6d5fbba32bcfc380453751c6f42b",
+          "check": "node tools/mutation.mjs 2>&1 | grep -q '16/16 mutations caught'",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false
+        },
+        {
+          "at": "2026-12-07T16:27:33.683Z",
+          "commit": "179cfeb9624d01b102945dcdd02ec0d4d132427f",
+          "check": "node tools/mutation.mjs 2>&1 | grep -Eq '^([0-9]+)/\\1 mutations caught'",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T12",
+      "title": "Put the PR and acceptance evidence in front of the owner",
+      "traces": [
+        "R12"
+      ],
+      "depends": [
+        "T10"
+      ],
+      "files": [
+        "docs/evidence/2026-12-07-acceptance.md"
+      ],
+      "verify": {
+        "accept": "R12.look"
+      },
+      "state": "awaiting",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T08:38:53.494Z",
+          "by": "wk",
+          "commit": "c2936e80b323c42424394006127d17b683589a5a",
+          "check": null,
+          "ok": true
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T13",
+      "title": "Write the reconciliation",
+      "traces": [
+        "R13"
+      ],
+      "depends": [],
+      "files": [
+        "docs/reconciliation.md"
+      ],
+      "verify": {
+        "accept": "R13.a"
+      },
+      "state": "verified",
+      "pin": "a055b25286d136c210befd35244110ea9ad941d7f6e882771e5fc9c4323fe53c",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T17:31:23.541Z",
+          "commit": "b04b74de3cc0cc3a7335d34cecb0f3a84d97d12b",
+          "check": "grep -q '^## 3. The 24 final acceptance requirements' docs/reconciliation.md && grep -q '^## 4. The seven questions' docs/reconciliation.md && grep -q '^| 24 |' docs/reconciliation.md",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T14",
+      "title": "Talk is not permission; route by kind, in the method block",
+      "traces": [
+        "R14"
+      ],
+      "depends": [
+        "T13"
+      ],
+      "files": [
+        "AGENTS.md",
+        "test/conformance.test.mjs"
+      ],
+      "verify": {
+        "accept": "R14.a"
+      },
+      "state": "verified",
+      "pin": "824b2384ce8b9884bfbd53c2a4ec8111d130c45ef95dc44c49caefca8de80ace",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T17:32:15.077Z",
+          "commit": "b04b74de3cc0cc3a7335d34cecb0f3a84d97d12b",
+          "check": "node --test --test-name-pattern='^the method says talk is not permission' test/conformance.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "30632e182d1045fae90ea552840f1a343452720b0031e69c577f219b93193434",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 99.819035",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T15",
+      "title": "Run the check before the work: already met, or seen failing",
+      "traces": [
+        "R15"
+      ],
+      "depends": [
+        "T13"
+      ],
+      "files": [
+        "lib/work.mjs",
+        "lib/driver.mjs",
+        "bin/wk"
+      ],
+      "verify": {
+        "accept": "R15.a"
+      },
+      "state": "verified",
+      "pin": "a8347988173b8767fda50fd28a6fe9a8bdf4de22d7c472a79459b91fbb5ca1a1",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T17:41:18.169Z",
+          "commit": "b04b74de3cc0cc3a7335d34cecb0f3a84d97d12b",
+          "check": "node --test --test-name-pattern='^work that is already done|^a fix is seen failing' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "6335b0716b67947b47daa12c5d231e1ac580462e24472d27411b2661586a09d3",
+          "tail": "# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 2005.539937",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T16",
+      "title": "Tell a failing agent from a failing task; wait and retry",
+      "traces": [
+        "R16"
+      ],
+      "depends": [
+        "T15"
+      ],
+      "files": [
+        "lib/driver.mjs",
+        "bin/wk"
+      ],
+      "verify": {
+        "accept": "R16.a"
+      },
+      "state": "verified",
+      "pin": "b68e089a73079a92a2e1f3af003eca870024eba18faf449dedb72be31160d962",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T17:41:20.356Z",
+          "commit": "b04b74de3cc0cc3a7335d34cecb0f3a84d97d12b",
+          "check": "node --test --test-name-pattern='^an agent that fails without changing' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "362851c7cb36d9b37439c4b8feb55292a07dfa540c0259f2704f4268deb224f5",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1722.13087",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T17",
+      "title": "Commit run state as it goes; optional push",
+      "traces": [
+        "R17"
+      ],
+      "depends": [
+        "T16"
+      ],
+      "files": [
+        "lib/driver.mjs",
+        "bin/wk"
+      ],
+      "verify": {
+        "accept": "R17.a"
+      },
+      "state": "verified",
+      "pin": "ce939d27cf82da0770de83eaaa83db0033c65a6d22e691550255888748b4585b",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T17:41:22.259Z",
+          "commit": "b04b74de3cc0cc3a7335d34cecb0f3a84d97d12b",
+          "check": "node --test --test-name-pattern='^wk run commits its state' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "4884fa54ba981020c0db96ce412f75c6d6c30efd23ac8ee996f433fbfa3dea11",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 2511.848669",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T18",
+      "title": "Run the staged live pilot against the real tools and record it",
+      "traces": [
+        "R18"
+      ],
+      "depends": [
+        "T25"
+      ],
+      "needs": [
+        "D2"
+      ],
+      "files": [
+        "test/live.mjs",
+        "docs/evidence/live-acceptance.md"
+      ],
+      "verify": {
+        "accept": "R18.b"
+      },
+      "state": "verified",
+      "why": "R18 is the live run itself; nothing else can show live behaviour",
+      "detail": "Run the three stages of docs/pilot.md in order, reporting to the owner between them. Copy the rows of each stage's results.md into docs/evidence/live-acceptance.md under the headings \"## Claude\" and \"## Codex\" (the harness writes no headings), with the totals and the A against B and A against C comparison beneath.",
+      "pin": "6ffec1ac230274c487a8257488292a68a62edf99c903e92a275fe486511d2a53",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T23:59:05.503Z",
+          "commit": "8e4136babfaa78f1e95e7b6af68f096f2111c20f",
+          "check": "f=docs/evidence/live-acceptance.md; for t in Claude Codex; do for c in L1 L2 L3 L4 L5 L6; do awk -v t=\"## $t\" -v c=\"$c\" '/^## /{on=($0==t)} on && $0 ~ \"^\\\\| \" c \" \\\\| [ABC] \\\\| (pass|FAIL) \"{n++} END{exit n?0:1}' $f || exit 1; done; done; ! grep -q 'not run' $f",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false,
+          "by": "wk"
+        },
+        {
+          "at": "2026-12-08T00:00:21.188Z",
+          "commit": "314b8135b17af362d41746e1b31aa9735de66d8b",
+          "check": "f=docs/evidence/live-acceptance.md; for t in Claude Codex; do for c in L1 L2 L3 L4 L5 L6; do awk -v t=\"## $t\" -v c=\"$c\" '/^## /{on=($0==t)} on && $0 ~ \"^\\\\| \" c \" \\\\| [ABC] \\\\| (pass|FAIL) \"{n++} END{exit n?0:1}' $f || exit 1; done; done; ! grep -q 'not run' $f",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tail": "",
+          "timed_out": false,
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T19",
+      "title": "Reasons, plan review, duplicate and not-needed detection",
+      "traces": [
+        "R19"
+      ],
+      "why": "R19 is these four rules; none existed in the contract before",
+      "depends": [
+        "T17"
+      ],
+      "files": [
+        "lib/work.mjs",
+        "lib/driver.mjs",
+        "bin/wk",
+        "skills/work/SKILL.md",
+        "docs/design.md"
+      ],
+      "verify": {
+        "accept": "R19.a"
+      },
+      "state": "verified",
+      "pin": "cff2d8346c2a165d3eec9ebb7cef5a45ecb0fabb9b7246b230810f33c787b36e",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T19:24:41.461Z",
+          "commit": "4a248f065f47e9da3ce484beddd3af9350434da1",
+          "check": "node --test --test-name-pattern='^complex work: (each task|a reader)|^a planner writes only|^detects a missing requirement' test/work.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "5b2f893fa169078100e6f2b0b4ba98ab7448bd4913b153e78337235696507895",
+          "tail": "# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 110.989104",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T20",
+      "title": "Agents report through WK_OUT; the controller records; impersonation tested",
+      "traces": [
+        "R20"
+      ],
+      "why": "R20 needs agents to have no write path to state, which they had",
+      "depends": [
+        "T17"
+      ],
+      "files": [
+        "lib/driver.mjs",
+        "bin/wk",
+        "test/fixtures/agent.mjs",
+        "docs/design.md"
+      ],
+      "verify": {
+        "accept": "R20.a"
+      },
+      "state": "verified",
+      "pin": "1d1203a7376e96f46b1de0474c55691b30478633e649473f69c5dca510a11b13",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T19:24:41.745Z",
+          "commit": "4a248f065f47e9da3ce484beddd3af9350434da1",
+          "check": "node --test --test-name-pattern='^separate worker user|^a reviewer.s verdict|^agents hand results|^agents and checks get an allowlisted environment' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "846ea32386fea714c5ca9fee424e0284e09584f9306b420d840406cb1ceb9bfd",
+          "tail": "# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 3502.556839",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T21",
+      "title": "Planning, review and decisions run under the separate user",
+      "traces": [
+        "R21"
+      ],
+      "why": "R21 is the run that used to stop at the first non-building step",
+      "depends": [
+        "T20"
+      ],
+      "files": [
+        "lib/driver.mjs"
+      ],
+      "verify": {
+        "accept": "R21.a"
+      },
+      "state": "verified",
+      "pin": "1391cb7b7088faafc53acae1c89cd10959be0444f16e25a0d9a38149ef726e1d",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T19:24:58.333Z",
+          "commit": "4a248f065f47e9da3ce484beddd3af9350434da1",
+          "check": "node --test --test-name-pattern='^under a separate worker user' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "cb813ed7d4b55b479342fee1021cf00cf9a3d16bd8696e0f05f4aaf16a5e7823",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 2175.654822",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T22",
+      "title": "Protected files compared against the plan base in CI",
+      "traces": [
+        "R22"
+      ],
+      "why": "R22: re-running a check proves nothing if the test it runs was edited",
+      "depends": [
+        "T17"
+      ],
+      "files": [
+        "lib/work.mjs",
+        "install/install.mjs",
+        "docs/design.md",
+        "test/hardening.test.mjs"
+      ],
+      "verify": {
+        "accept": "R22.a"
+      },
+      "state": "verified",
+      "pin": "1788c83602ada0ba984de6f28cd7721f2eedd6bf5aa332be79967eed8a680ab9",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T19:24:45.398Z",
+          "commit": "4a248f065f47e9da3ce484beddd3af9350434da1",
+          "check": "node --test --test-name-pattern='^CI on a fresh clone' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "0a1b2b2c163649a351bafb865933a21b17ba7f2fca6e8edccb7a96757a7ae057",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1503.542246",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T23",
+      "title": "One host, a timer as supervisor, leftover agents stopped",
+      "traces": [
+        "R23"
+      ],
+      "why": "R23: a killed driver left its builder running beside the next one (measured)",
+      "depends": [
+        "T17"
+      ],
+      "files": [
+        "lib/driver.mjs",
+        "bin/wk",
+        "docs/design.md",
+        "skills/work/SKILL.md"
+      ],
+      "verify": {
+        "accept": "R23.a"
+      },
+      "state": "verified",
+      "pin": "3ec4505bdbd82e04212ebfc982166da6d1590bd5ebb8604132bb220bea4f8fc7",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T19:24:47.069Z",
+          "commit": "4a248f065f47e9da3ce484beddd3af9350434da1",
+          "check": "node --test --test-name-pattern='^a timer that just|^one host drives|^a builder left running|^wk run commits its state|^Ctrl-C on wk run' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "689080f36d80eb330ee858d2a277f9d0ac942f4a02481625f14883636cd130f7",
+          "tail": "# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 11109.376285",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    },
+    {
+      "id": "T25",
+      "title": "Pilot harness with proven graders, and the proposal",
+      "traces": [
+        "R25"
+      ],
+      "why": "R25: the live run (R18) cannot be approved or trusted without it",
+      "depends": [
+        "T23"
+      ],
+      "files": [
+        "test/live.mjs",
+        "docs/pilot.md"
+      ],
+      "verify": {
+        "accept": "R25.a"
+      },
+      "state": "verified",
+      "pin": "92c5cb54a153eaf8496e7e4ead7b807c605b673c1d8683fe58b96800288656f8",
+      "builder": "lead",
+      "evidence": [
+        {
+          "at": "2026-12-07T19:25:00.671Z",
+          "commit": "4a248f065f47e9da3ce484beddd3af9350434da1",
+          "check": "node --test --test-name-pattern='^live pilot' test/hardening.test.mjs 2>&1",
+          "ok": true,
+          "exit": 0,
+          "out_sha256": "26626495ea15a2a9c9a781017986787ebc90f266c65d6ad38c1c9750c2f7154f",
+          "tail": "# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 9333.696204",
+          "timed_out": false,
+          "note": "already met: the check passed before any work, so no agent was run",
+          "by": "wk"
+        }
+      ],
+      "last_failure": null
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D0",
+      "question": "Who approves the requirements of this initiative?",
+      "kind": "reversible",
+      "choice": "The agent, under agent_may: the requirements transcribe the owner's written deliverables and definition of done of 2026-12-07; R12 keeps final acceptance with the owner",
+      "by": "agent",
+      "at": "2026-12-07T08:34:06.349Z",
+      "why": "the request listed them explicitly"
+    },
+    {
+      "id": "D1",
+      "question": "Merge work-kit 0.2 into main and tag a release?",
+      "kind": "merge-default-branch",
+      "choice": "yes: merge pull request 3 into main and tag v0.2.0",
+      "by": "ian",
+      "at": "2026-12-08T06:25:13.518Z",
+      "why": "Ian, in the session of 2026-12-08: 'Yeah' to 'Shall I merge it?', after being told a yes means main is backed up, the pull request merged and version 0.2.0 tagged; recorded by the lead. Two independent reviews came first; their four findings are fixed in 7506f1d."
+    },
+    {
+      "id": "D2",
+      "question": "Stages 1 and 2 are on the subscription (D3, D4). Approve stage 3 of the live pilot: Codex on the API, the same cases, at most $10?",
+      "kind": "spend",
+      "choice": "yes: stage 3, Codex on the OpenAI API, at most $10",
+      "by": "ian",
+      "at": "2026-12-07T23:37:28.414Z",
+      "why": "Ian, in the session of 2026-12-07: 'Yes' to 'shall I run the Codex stage? ... the same 14 runs on the OpenAI API with a hard ceiling of $10'; recorded by the lead"
+    },
+    {
+      "id": "D3",
+      "question": "Run stage 1 of the live pilot on the owner's Claude subscription instead of an API key: 4 launches of at most 10 minutes each, then a report?",
+      "kind": "spend",
+      "choice": "yes: stage 1 only, on the subscription",
+      "by": "ian",
+      "at": "2026-12-07T21:57:54.011Z",
+      "why": "Ian, in the session of 2026-12-07: 'Can you use my subscription instead of api?', then 'Yes' to exactly this question; recorded by the lead"
+    },
+    {
+      "id": "D4",
+      "question": "Run stage 2 of the live pilot on the owner's Claude subscription: all six cases, at most 34 launches of at most 10 minutes each?",
+      "kind": "spend",
+      "choice": "yes: stage 2 only, on the subscription",
+      "by": "ian",
+      "at": "2026-12-07T22:14:03.844Z",
+      "why": "Ian, in the session of 2026-12-07: 'Yes.' to exactly this question; recorded by the lead"
+    },
+    {
+      "id": "D5",
+      "question": "Run one more live case on the owner's Claude subscription: a larger job with real reviewers, one deliberately failed review, and the separate worker user, capped at 20 launches?",
+      "kind": "spend",
+      "choice": "yes: that one case, on the subscription, at most 20 launches",
+      "by": "ian",
+      "at": "2026-12-08T01:22:50.421Z",
+      "why": "Ian, in the session of 2026-12-08: 'Yes' to exactly this question; recorded by the lead. 13 launches were used; the separate worker user could not be shown (docs/evidence/2026-12-08-live-complex.md)"
+    }
+  ],
+  "costs": [],
+  "reconciliations": [],
+  "log": [
+    {
+      "at": "2026-12-07T08:34:06.281Z",
+      "event": "created",
+      "note": "complex"
+    },
+    {
+      "at": "2026-12-07T08:34:06.349Z",
+      "event": "decided",
+      "by": "agent",
+      "note": "D0: The agent, under agent_may: the requirements transcribe the owner's written deliverables and definition of done of 2026-12-07; R12 keeps final acceptance with the owner"
+    },
+    {
+      "at": "2026-12-07T08:34:06.351Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T08:34:24.103Z",
+      "event": "started",
+      "task": "T1",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:24.202Z",
+      "event": "verified",
+      "task": "T1",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:24.352Z",
+      "event": "started",
+      "task": "T2",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:24.432Z",
+      "event": "verified",
+      "task": "T2",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:24.579Z",
+      "event": "started",
+      "task": "T4",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:24.669Z",
+      "event": "verified",
+      "task": "T4",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:24.823Z",
+      "event": "started",
+      "task": "T3",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:24.977Z",
+      "event": "verified",
+      "task": "T3",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:25.117Z",
+      "event": "started",
+      "task": "T5",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:36.056Z",
+      "event": "verified",
+      "task": "T5",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:36.198Z",
+      "event": "started",
+      "task": "T6",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:37.409Z",
+      "event": "verified",
+      "task": "T6",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:37.544Z",
+      "event": "started",
+      "task": "T7",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:38.410Z",
+      "event": "verified",
+      "task": "T7",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:38.568Z",
+      "event": "started",
+      "task": "T8",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:44.105Z",
+      "event": "verified",
+      "task": "T8",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:44.270Z",
+      "event": "started",
+      "task": "T9",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:34:44.358Z",
+      "event": "verified",
+      "task": "T9",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:34:44.482Z",
+      "event": "started",
+      "task": "T11",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:36:01.963Z",
+      "event": "verified",
+      "task": "T11",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:36:02.095Z",
+      "event": "started",
+      "task": "T10",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:36:02.173Z",
+      "event": "failed",
+      "task": "T10",
+      "by": "wk",
+      "note": "check failed (exit 2)"
+    },
+    {
+      "at": "2026-12-07T08:36:02.290Z",
+      "event": "started",
+      "task": "T10",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:36:02.359Z",
+      "event": "parked",
+      "task": "T10",
+      "by": "wk",
+      "note": "check failed (exit 2)"
+    },
+    {
+      "at": "2026-12-07T08:38:53.078Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T08:38:53.141Z",
+      "event": "reopened",
+      "task": "T10",
+      "by": "lead",
+      "note": "parked because the loop started it before its file existed; docs/evidence/2026-12-07-acceptance.md now written"
+    },
+    {
+      "at": "2026-12-07T08:38:53.215Z",
+      "event": "started",
+      "task": "T10",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:38:53.293Z",
+      "event": "verified",
+      "task": "T10",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:38:53.434Z",
+      "event": "started",
+      "task": "T12",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T08:38:53.504Z",
+      "event": "awaiting",
+      "task": "T12",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T08:47:50.758Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T08:49:37.068Z",
+      "event": "verified",
+      "task": "T11",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T16:27:33.615Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T16:30:34.168Z",
+      "event": "verified",
+      "task": "T11",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T17:31:19.202Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T17:31:23.453Z",
+      "event": "started",
+      "task": "T13",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T17:31:23.566Z",
+      "event": "verified",
+      "task": "T13",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T17:32:14.992Z",
+      "event": "started",
+      "task": "T14",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T17:32:15.262Z",
+      "event": "verified",
+      "task": "T14",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T17:41:18.165Z",
+      "event": "started",
+      "task": "T15",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T17:41:20.258Z",
+      "event": "verified",
+      "task": "T15",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T17:41:20.353Z",
+      "event": "started",
+      "task": "T16",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T17:41:22.168Z",
+      "event": "verified",
+      "task": "T16",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T17:41:22.257Z",
+      "event": "started",
+      "task": "T17",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T17:41:24.844Z",
+      "event": "verified",
+      "task": "T17",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T18:45:45.919Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T18:52:54.309Z",
+      "event": "plan-rejected",
+      "by": "plan-reviewer-sonnet-1",
+      "note": "R18.a passes with one row or an unrun row; R24.b pattern matches one test and fail 0 passes with none; R22 omits the verification implementation and its doc checks have no owning task; R23 names no real supervisor in a check; R20 and R21 do not say they need root and R20 omits environment variables; R25.b greps one heading only; R19 has no check for one state file; T24 is a check-only task; T20 depends on T19 without need"
+    },
+    {
+      "at": "2026-12-07T18:53:28.396Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T18:55:36.027Z",
+      "event": "plan-rejected",
+      "by": "plan-reviewer-sonnet-2",
+      "note": "R21 and its test cover no decision under the separate user although A22 names decisions; R18.a does not require a Codex section; R23.b does not check the cloud routine it names"
+    },
+    {
+      "at": "2026-12-07T18:55:36.152Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T18:56:29.676Z",
+      "event": "plan-reviewed",
+      "by": "plan-reviewer-sonnet-3",
+      "note": "minor: R18.a counts rows over the whole file, not per tool section; minor: T18 reaches T19-T22 only through T25; minor: tasks name one accept id each, the rest are re-checked at reconcile"
+    },
+    {
+      "at": "2026-12-07T19:24:41.370Z",
+      "event": "plan-reviewed",
+      "by": "plan-reviewer-sonnet-3",
+      "note": "same plan as reviewed; recorded again now that a review also holds the requirements it was read against"
+    },
+    {
+      "at": "2026-12-07T19:24:41.453Z",
+      "event": "started",
+      "task": "T19",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T19:24:41.661Z",
+      "event": "verified",
+      "task": "T19",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T19:24:41.738Z",
+      "event": "started",
+      "task": "T20",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T19:24:45.319Z",
+      "event": "verified",
+      "task": "T20",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T19:24:45.392Z",
+      "event": "started",
+      "task": "T22",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T19:24:46.987Z",
+      "event": "verified",
+      "task": "T22",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T19:24:47.063Z",
+      "event": "started",
+      "task": "T23",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T19:24:58.248Z",
+      "event": "verified",
+      "task": "T23",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T19:24:58.325Z",
+      "event": "started",
+      "task": "T21",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T19:25:00.594Z",
+      "event": "verified",
+      "task": "T21",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T19:25:00.663Z",
+      "event": "started",
+      "task": "T25",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T19:25:10.073Z",
+      "event": "verified",
+      "task": "T25",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-07T19:34:10.429Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T19:43:21.391Z",
+      "event": "plan-rejected",
+      "by": "plan-reviewer-sonnet-4",
+      "note": "R18.b counts rows over the whole file, so it can pass with no Codex run; T18 verifies only the old weak R18.a; T18 does not say the result rows are copied under the two headings"
+    },
+    {
+      "at": "2026-12-07T19:43:31.061Z",
+      "event": "approved",
+      "by": "agent",
+      "note": "requirements"
+    },
+    {
+      "at": "2026-12-07T19:44:09.752Z",
+      "event": "plan-reviewed",
+      "by": "plan-reviewer-sonnet-5",
+      "note": "minor: R18.b passes on arm A rows alone or on all-FAIL rows, which the owner's look covers; minor: stage 1 'not run' rows must be left out or replaced by stage 2's when copied"
+    },
+    {
+      "at": "2026-12-07T21:57:54.012Z",
+      "event": "decided",
+      "by": "ian",
+      "note": "D3: yes: stage 1 only, on the subscription"
+    },
+    {
+      "at": "2026-12-07T22:14:03.846Z",
+      "event": "decided",
+      "by": "ian",
+      "note": "D4: yes: stage 2 only, on the subscription"
+    },
+    {
+      "at": "2026-12-07T23:37:28.416Z",
+      "event": "decided",
+      "by": "ian",
+      "note": "D2: yes: stage 3, Codex on the OpenAI API, at most $10"
+    },
+    {
+      "at": "2026-12-07T23:59:05.405Z",
+      "event": "started",
+      "task": "T18",
+      "by": "lead"
+    },
+    {
+      "at": "2026-12-07T23:59:05.531Z",
+      "event": "verified",
+      "task": "T18",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-08T00:00:21.224Z",
+      "event": "verified",
+      "task": "T18",
+      "by": "wk"
+    },
+    {
+      "at": "2026-12-08T01:22:50.422Z",
+      "event": "decided",
+      "by": "ian",
+      "note": "D5: yes: that one case, on the subscription, at most 20 launches"
+    },
+    {
+      "at": "2026-12-08T06:25:13.520Z",
+      "event": "decided",
+      "by": "ian",
+      "note": "D1: yes: merge pull request 3 into main and tag v0.2.0"
+    }
+  ],
+  "pins": {
+    "R1.a": "85e3f5982c52bf963d0b59d54cdd035445df237f45a8d231021835173419023e",
+    "R2.a": "7f3329c1f10a35ecf02307bc25baeffc73b9fc9360075f596f514ef7cf193688",
+    "R3.a": "28b24a5d11c953f1c8a2c3c3e44c828cf9fce73bb0818c6e8465320b8c098fae",
+    "R4.a": "11de19ab4ddc551b07b8132e729a9c43ea1197a7300e74a6143353e40665e549",
+    "R5.a": "d9904c0d946b926b0901e55ad31bd6a36bb2ba4328927f6194d0f110b75d2707",
+    "R6.a": "5a9c0e44abd09b312cd2850a9e804f09760abf743a63b6aa304c51e9e4f394da",
+    "R7.a": "3960288a3f925c5b48562dbc9b057ba5bc125144f1628cabe1639a04c4b1e4bd",
+    "R8.a": "83fd54dc3c31ce8d4ee02c2d78d8bd537090a85d8b20e03f900a1f7ebd2f82a1",
+    "R9.a": "c0f4de9a5caee60f74f4b66940445430fa4a2495e197ac6b2e69b28424fc34fb",
+    "R10.a": "4ebd0b001cd8e87a933b508119523d9a0b3fea5b52b7494c83bfc28e70f9ef3c",
+    "R11.a": "8f3a2ed7d659c4d85eddb0d457e242916ef01556e42be0484936fb53a330dc2b",
+    "R12.look": "f2978d464fba3cf885bbc7a75d5c44f7f56cc3987129ae700de74ad5ddd0fc66",
+    "R13.a": "6801c5a574b872f6ffb9111074f4c4d3adcc2770e507ca1c3ae8b4494610a74f",
+    "R14.a": "c8be219eeafa497ea5dbc4f4877f6d282999fbfd60a29c63a0f4c3199a7cd3ca",
+    "R15.a": "3d7bb967695ae2527149ae55b63c4997f5605b65e1e41f4e81e90121e5f7a852",
+    "R16.a": "5a25348de54e4e0b8d3a97711c194f2dd98f728125853ce91958fe7a79d3df29",
+    "R17.a": "1e6a7b98174eb7434bbd1dcd7ed432cc5e9c1db2f8964e91d375db09a4066c61",
+    "R18.a": "581adfb583a780497aead1208528022d77d9948ca27bebbe353505b6e06083bd",
+    "R18.look": "dcba9de7a79c89b8302da6947439fec142df49088bc0fb2b30d9d94404bea587",
+    "R19.a": "314df1ba6fd2ca337d04a3ac0caa42fc731eb53135a758fc6aac3e1b65122d84",
+    "R19.b": "9484b8d828069ccf1cc27f62bec0f110d9190c083d6d1279cc8cf6ef5a10b335",
+    "R19.c": "88ee2b4916f56d5072c69635ea60dfa6c08d86520761691dd58c9654aa399ce1",
+    "R20.a": "7a334170a56c1d1cba4c87bee7e5068ff55e4c58d8aeaac03ad1884d4961467c",
+    "R20.b": "fcfc5916902782298fc07d82156818f4a18da77a729a9dd5fd25443b05809bae",
+    "R21.a": "33057c62bb75c595f2ca4aea6d6088b0aa8e819b3bb8dde544fed91c819869a3",
+    "R22.a": "fe3c94cb16f3716bbe794088d54b4714888edeb6ffd5d6b3213f8be913f066d1",
+    "R22.b": "226603c84f27388b4e99b461c71f8de1a97fc147aa96d70eae7e6ccff588798b",
+    "R22.c": "10a6a35c4a4df1e38b38c79ac1ad12d5fc46ea78e760ca5f3191d5b222412b6d",
+    "R22.d": "7ce64451c59086eb9cc126e70215eee9767e00d4063cf4df7b2bbf822a21223c",
+    "R23.a": "5bd61b6b2a63ba15fb336bac0b8f6c6054e04caee28a3082a519d74f4ea6c7b2",
+    "R23.b": "f86b7a046c63046c925b7f5c71ca44d3705a634ffa33d71f5bc28fe2a2edbca3",
+    "R24.a": "8a986700df0dd87335722450e04d2a150efac5ecbf873d0cee1ba6262402eee4",
+    "R24.b": "16518a836308276760f394ebc5f668d5e10ad599592891aca44b5d6c4c65cc8c",
+    "R24.c": "2815449f0eac22972185c82a1a160496a29c16e54015145ef7d07cf9e5257bfb",
+    "R25.a": "afaf40dea1bdecf6462ce18e97e66fd209cdd3c53f07923d2c898e4cb5885e3f",
+    "R25.b": "4fc1ae7d4150983d6ebd0c025a3b44e41a7b3d34b6534f7c2960520d6b0700b4",
+    "R18.b": "e0adf3253488e9cc4249dcab2aab90c0dd33ca810bc78fdd87442b7853f4ef17"
+  },
+  "plan_review": {
+    "by": "plan-reviewer-sonnet-5",
+    "at": "2026-12-07T19:44:09.749Z",
+    "pass": true,
+    "findings": [],
+    "hash": "670d7252e4a1776d16c25e810e397066cb1bcd7e69f2468fdf62361733557bf3",
+    "reviewed": {
+      "T1": "b8426809c98a8fb4977318af2a64c23a87b2a2a35d15e6df7e644a97453a630b",
+      "T2": "ab2f90bf1dbf9e693a8e2c9f5da3699826e7023677c518cd662d8c126afd0301",
+      "T3": "95fcc46642d2c8a089fed998b267dc4fd63c88f4a60d0ef9b97562a825ac5e22",
+      "T4": "61971ee78785d25f9eb75450b793c03708d42c9776f7f669590378ceaa9186bb",
+      "T5": "585f9a091fc77f2e803e99a4bbe297f686af6ea4e2c3d27b7e919208a7484d03",
+      "T6": "27f4f577f63009dfb47f653c99e76c1f43678b444141c10c1a26b103c6347ccc",
+      "T7": "4761951117c73af55b41ef067480b673ec57534e733af7685e3441a5346fde21",
+      "T8": "b520ec46d671d4673af421a6e03a8e8eeac786e55cf20e7ffd9f898fda7f17af",
+      "T9": "45da5cdfcf2768ab77b80d6e96f16ee7030964c6c3a1d1adf27f7ff7292cae90",
+      "T10": "eb96c13b85c1618bffde7451a975cb934cf891d90180bb7d4397ae44caa28747",
+      "T11": "f9d244efe0d5a82372bdc658d8e5eeae105c52414fa1ecfe25757670bf30ef96",
+      "T12": "0c88a09ddb8fc41b5e105fda3c0cd63198b6603dc97ca7275833500cd310200d",
+      "T13": "c2799c9bfbb30fe7a8997e52dfafc5c4a9463e2fc3ee217ca68c9746c789767a",
+      "T14": "3edbb1760b5ddaabf618da12e58375e54c0254ae2cc1344be810343ab6ead1fa",
+      "T15": "e38a2ebbbd6d5fefb7d53bca126904f1c21cc070a84a6896360a0acb92d0f57f",
+      "T16": "223d974846eb455438f774fd8b865ec727272ddb904c35a73eef0e929d661778",
+      "T17": "25dd7c519ec7c14bce1127320bb5d5749839592c90f6a472acf305be49154001",
+      "T18": "4bcb075832ae481a045f775601ee904d56e38b370bcbc2f7fb767455da14404a",
+      "T19": "0ae78ed307a6db491ee766dcff220ac587fd4b9cf00a2bd5c7716b4f8c0ffa6e",
+      "T20": "07dff217bbb9325c9dcc1aafdfeba5a9093889cabfb2f18267bb01d8d5abeb0c",
+      "T21": "0fbf63dba05914fa9b450e7434c83f3249c76c5a1e40a6dde3b322779ede950c",
+      "T22": "15b6024c7c77aac993ffbd49c37bfe1d62eea0081c2d767afb5ce6d594ae8ee1",
+      "T23": "4605dd08880c8f89fba84a4a8aadf541bfe07c5481fece8e0b48b157562922ef",
+      "T25": "59beb467f0533a402329abbb19074cf686aefec2c4ffc41da078b9c2a9c753e9"
+    },
+    "requirements": "5574daeeb77ea3fb7870b131469f4ff8e5b9443ee5c2f8a3db22c86f32af121c"
+  }
+}
