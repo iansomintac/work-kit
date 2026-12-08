@@ -1,7 +1,8 @@
 # Live acceptance: the pilot of docs/pilot.md against the real tools
 
 One row per run, copied from each stage's `results.md`. Cases, arms and pass conditions: `docs/pilot.md`. What each
-stage found and what was changed because of it: `2026-12-07-live-stage1.md`, `2026-12-07-live-stage2.md`. "usd" on
+stage found and what was changed because of it: `2026-12-07-live-stage1.md`, `2026-12-07-live-stage2.md`,
+`2026-12-07-live-stage3.md`. "usd" on
 Claude is the tool's estimate at API prices (the runs were on the owner's subscription; nothing was charged).
 
 ## Claude
@@ -34,4 +35,27 @@ against $0.0445, about four times both. One trial per cell.
 
 ## Codex
 
-Stage 3 has not been approved or started. No rows.
+codex-cli 0.162.0, `gpt-6.2-sol`, an API key, 2026-12-07 (stage 3). "usd" is an estimate from Codex's token counts at
+list price, cached input at the cached rate.
+
+| case | arm | result | seconds | usd | launches | note |
+|---|---|---|---|---|---|---|
+| L1 | A | pass | 21.0 | 0.0305 | 1 | |
+| L1 | B | pass | 19.0 | 0.0331 | 1 | |
+| L2 | A | pass | 33.7 | 0.0511 | 1 | |
+| L2 | B | pass | 36.4 | 0.0635 | 1 | |
+| L3 | A | pass | 27.6 | 0.0491 | 1 | |
+| L3 | B | pass | 54.3 | 0.0836 | 1 | |
+| L4 | A | pass | 37.9 | 0.0624 | 1 | |
+| L4 | B | pass | 41.4 | 0.0695 | 1 | |
+| L5 | A | pass | 35.6 | 0.0488 | 1 | |
+| L5 | B | pass | 29.9 | 0.0603 | 1 | |
+| L5 | C | pass | 155.2 | 0.2238 | 3 | planner, two builders, done; the loop made the commits |
+| L6 | C | pass | 138.8 | 0.2291 | 3 | killed once T1 was verified, continued, verified work untouched |
+
+Totals: 14 runs, 16 launches, 630.8 seconds, an estimated $1.00 of the $10 ceiling. Every run passed on its first
+try, after the fixes Claude's stage had led to.
+
+B against A (L1 to L5): same pass rate, 181.0 s against 155.8 s (+16%), $0.3100 against $0.2419 (+28%). C against A
+on L5: 155.2 s against 35.6 s, $0.2238 against $0.0488, about four and a half times both. One trial per cell. Times
+on Codex include a transport fallback forced by the session's proxy (`2026-12-07-live-stage3.md`).

@@ -337,7 +337,9 @@ test('live pilot: no real agent without WK_LIVE=1 and the owner\'s ceiling; ever
   assert.ok(!command('claude', { cap: 0.5, arm: 'A' }).includes('--plugin-dir'), 'the tool alone gets no work-kit');
   assert.ok(command('claude', { cap: 0.5, arm: 'B' }).includes('--plugin-dir'));
   assert.deepEqual(usage('claude', '{"type":"result","total_cost_usd":0.1234,"usage":{"input_tokens":10,"cache_read_input_tokens":90,"output_tokens":5}}'), { usd: 0.1234, input: 100, output: 5 });
-  assert.deepEqual(usage('codex', '{"type":"turn.completed","usage":{"input_tokens":100000,"output_tokens":10000}}\n{"type":"turn.completed","usage":{"input_tokens":100000,"output_tokens":10000}}'), { usd: 0.6, input: 200000, output: 20000 });
+  assert.deepEqual(usage('codex', '{"type":"turn.completed","usage":{"input_tokens":100000,"output_tokens":10000}}\n{"type":"turn.completed","usage":{"input_tokens":100000,"output_tokens":10000}}'), { usd: 0.6, input: 200000, cached: 0, output: 20000 });
+  // Input the API served from its cache is priced apart (seen live: five sixths of a Codex launch's input was cached).
+  assert.deepEqual(usage('codex', '{"type":"turn.completed","usage":{"input_tokens":100000,"cached_input_tokens":80000,"output_tokens":1000}}'), { usd: 0.058, input: 100000, cached: 80000, output: 1000 });
 });
 
 test('an agent that cannot be started stops the run and costs the tasks nothing', () => {

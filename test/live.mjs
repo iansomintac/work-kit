@@ -152,7 +152,9 @@ export const CASES = {
 // shell commands and network requests still need an --allowedTools entry or a permissions.allow rule"
 // (https://code.claude.com/docs/en/headless, read 2026-12-07).
 const ALLOW = 'Bash(node *),Bash(npm test),Bash(npm test *),Bash(git status *),Bash(git diff *),Bash(git add *),Bash(git commit *),Bash(git log *),Bash(ls *),Bash(mkdir *)';
-const PRICE = { input: 2, output: 10 }; // codex reports tokens, not dollars: USD per million tokens, overridable with --price in,out
+// codex reports tokens, not dollars: USD per million tokens (gpt-6.2-sol, https://developers.openai.com/api/docs/pricing,
+// read 2026-12-07), overridable with --price in,out,cached
+const PRICE = { input: 2, output: 10, cached: 0.1 };
 export function command(tool, { model, cap, arm, turns }) {
   if (tool === 'claude') return ['claude', '-p', ...(model ? ['--model', model] : []), '--permission-mode', 'acceptEdits', '--allowedTools', ALLOW, '--output-format', 'json', '--max-budget-usd', String(cap), ...(turns ? ['--max-turns', String(turns)] : []), ...(arm === 'B' ? ['--plugin-dir', KIT] : [])];
   if (tool === 'codex') return ['codex', 'exec', ...(model ? ['-m', model] : []), '--sandbox', 'workspace-write', '--json', '-'];
@@ -160,14 +162,14 @@ export function command(tool, { model, cap, arm, turns }) {
 }
 /** Cost and tokens from what the tool printed: claude's result object, or codex's turn.completed lines. */
 export function usage(tool, stdout, price = PRICE) {
-  let usd = null; let input = 0; let output = 0;
+  let usd = null; let input = 0; let output = 0; let cached = 0;
   for (const line of String(stdout).split('\n')) {
     let j; try { j = JSON.parse(line); } catch { continue; }
     if (typeof j?.total_cost_usd === 'number') { usd = j.total_cost_usd; input += (j.usage?.input_tokens || 0) + (j.usage?.cache_read_input_tokens || 0) + (j.usage?.cache_creation_input_tokens || 0); output += j.usage?.output_tokens || 0; }
-    if (j?.type === 'turn.completed' && j.usage) { input += j.usage.input_tokens || 0; output += j.usage.output_tokens || 0; }
+    if (j?.type === 'turn.completed' && j.usage) { input += j.usage.input_tokens || 0; cached += j.usage.cached_input_tokens || 0; output += j.usage.output_tokens || 0; }
   }
-  if (usd == null && tool === 'codex') usd = (input * price.input + output * price.output) / 1e6; // an estimate at list price: cached input costs less
-  return { usd: Math.round((usd || 0) * 1e4) / 1e4, input, output };
+  if (usd == null && tool === 'codex') usd = ((input - cached) * price.input + cached * (price.cached ?? price.input) + output * price.output) / 1e6; // an estimate at list price
+  return { usd: Math.round((usd || 0) * 1e4) / 1e4, input, ...(tool === 'codex' ? { cached } : {}), output };
 }
 /** May another run start? Under a key the limit is dollars; on a plan sign-in it is launches. `next` is the most the run may use of either. */
 export function fits(o, used, next) {
@@ -318,8 +320,8 @@ async function main() {
     const auth = opt.auth === 'plan' ? 'plan' : 'key';
     const limited = auth === 'plan' ? Number.isInteger(Number(opt.launches)) && Number(opt.launches) > 0 : Number(opt.ceiling) > 0 && Number.isFinite(Number(opt.ceiling));
     if (process.env.WK_LIVE !== '1' || !limited) { process.stderr.write('live.mjs: ' + tool + ' is a real agent' + (auth === 'plan' ? '' : ' and costs money') + '; set WK_LIVE=1 and ' + (auth === 'plan' ? '--launches <n>' : '--ceiling <usd>') + " (the owner's approved limit) to run it\n"); return 2; }
-    const [pin, pout] = String(opt.price || `${PRICE.input},${PRICE.output}`).split(',').map(Number);
-    const o = { tool, evid, auth, model: opt.model, cap: Number(opt.cap || 0.5), minutes: Number(opt.minutes || 10), turns: Number(opt.turns || 30), managedBudget: Number(opt['managed-budget'] || 2), managedLaunches: 12, ceiling: Number(opt.ceiling), launches: Number(opt.launches), price: { input: pin, output: pout } };
+    const [pin, pout, pcached = pin] = String(opt.price || `${PRICE.input},${PRICE.output},${PRICE.cached}`).split(',').map(Number);
+    const o = { tool, evid, auth, model: opt.model, cap: Number(opt.cap || 0.5), minutes: Number(opt.minutes || 10), turns: Number(opt.turns || 30), managedBudget: Number(opt['managed-budget'] || 2), managedLaunches: 12, ceiling: Number(opt.ceiling), launches: Number(opt.launches), price: { input: pin, output: pout, cached: pcached } };
     const cases = String(opt.cases || Object.keys(CASES).join(',')).split(',');
     const arms = String(opt.arms || 'A,B,C').split(',');
     rows = [];

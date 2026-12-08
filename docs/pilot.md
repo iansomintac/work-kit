@@ -2,8 +2,9 @@
 
 Stages 1 and 2 have been run (2026-12-07, on the owner's subscription sign-in by his decisions): stage 1, four
 launches, four passes, `docs/evidence/2026-12-07-live-stage1.md`; stage 2, 23 launches, every case and arm passing
-after three faults it found were fixed, `docs/evidence/2026-12-07-live-stage2.md`. Stage 3 (Codex) has not been
-run and waits for the owner. As first proposed:
+after three faults it found were fixed, `docs/evidence/2026-12-07-live-stage2.md`. Stage 3 (Codex, an API key, the owner's third yes): 14 runs, all passing
+first time, an estimated $1.00 of the $10 ceiling, `docs/evidence/2026-12-07-live-stage3.md`. All rows:
+`docs/evidence/live-acceptance.md`. The rest of this page is the proposal as first written:
 nothing here has been run against a model. `test/live.mjs` is the harness; its graders are proven without one
 (`node test/live.mjs <dir> --tool dry`: 18 of 18 checks, in the test suite as "live pilot"). A real tool is refused
 unless `WK_LIVE=1` and `--ceiling <usd>` are both given.

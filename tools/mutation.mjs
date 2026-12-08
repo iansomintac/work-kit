@@ -63,6 +63,7 @@ const MUTANTS = {
   'what a builder left uncommitted stays uncommitted': ['if (!apart && !dirty && W.uncommitted(root, exec) && !commitLoose(', 'if (false && !commitLoose(', 'lib/driver.mjs', HARD, '^a builder that may not commit'],
   'loose files from before the builder are swept into its commit': ['if (!apart && !dirty && W.uncommitted(root, exec)', 'if (!apart && W.uncommitted(root, exec)', 'lib/driver.mjs', HARD, '^a builder that may not commit'],
   'the builder is not told a refused command did nothing': ['and a refused command has done nothing. ', '', 'lib/driver.mjs', HARD, '^a builder that may not commit'],
+  'cached input is priced as fresh input': ['cached * (price.cached ?? price.input)', 'cached * price.input', 'test/live.mjs', HARD, '^live pilot'],
   'a launch that reported nothing counts as free': ['return row.usd > 0 && !row.timed_out ? row.usd : Math.max(row.usd || 0, limit);', 'return row.usd || 0;', 'test/live.mjs', HARD, '^live pilot'],
   'complex work starts without a plan review': ["if (work.tier === 'complex' && unreviewed(work).includes(id)) throw", 'if (false) throw', null, null, '^complex work: a reader'],
   'a task needs no reason': ["if (work.tier === 'complex' && (t.traces || []).length && !t.why &&", 'if (false &&', null, null, '^complex work: each task says why'],

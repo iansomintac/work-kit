@@ -224,10 +224,11 @@ returns `ask-owner` once nothing else can run. `budget.max_attempts`, `max_cost_
   process is never signalled), and the old agent can still be at work beside the new one.
 - Lock takeover: two processes that both find the same dead owner can, in a narrow window, each move the other's
   fresh lock aside. A reviewer's 150 multi-process rounds did not hit it; it is not ruled out.
-- Run against a live model: the Claude preset only (pilot stages 1 and 2, `docs/evidence/2026-12-07-live-stage2.md`:
-  every case passing after three faults it found were fixed). Not yet: the Codex preset (stage 3, the owner's to
-  approve), a complex-tier run with a real plan reviewer, reviewer or decision, the environment allowlist with
-  real API keys, and the separate worker user. Windows names are in the allowlist but untested, and stopping an
+- Run against live models: Claude and Codex, the pilot's six cases in up to three arms
+  (`docs/evidence/live-acceptance.md`: every case passing, on Claude after three faults it found were fixed, on
+  Codex first time). Codex ran as `codex exec -m gpt-6.2-sol ...` given as the agent command, not as the bare
+  `codex` preset. Not yet: a complex-tier run with a real plan reviewer, reviewer or decision, and the separate
+  worker user. Windows names are in the allowlist but untested, and stopping an
   agent a dead driver left behind is not done on Windows.
 - The Claude preset starts agents with `--permission-mode acceptEdits`, which approves edits only: "other shell
   commands and network requests still need an `--allowedTools` entry or a `permissions.allow` rule"
