@@ -1986,6 +1986,12 @@
       "event": "decided",
       "by": "ian",
       "note": "D1: yes: merge pull request 3 into main and tag v0.2.0"
+    },
+    {
+      "at": "2026-12-09T23:03:59.086Z",
+      "event": "approved",
+      "by": "ian",
+      "note": "R12.look"
     }
   ],
   "pins": {
@@ -2060,5 +2066,12 @@
       "T25": "59beb467f0533a402329abbb19074cf686aefec2c4ffc41da078b9c2a9c753e9"
     },
     "requirements": "5574daeeb77ea3fb7870b131469f4ff8e5b9443ee5c2f8a3db22c86f32af121c"
-  }
+  },
+  "human_checks": [
+    {
+      "id": "R12.look",
+      "by": "ian",
+      "at": "2026-12-09T23:03:59.085Z"
+    }
+  ]
 }
