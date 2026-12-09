@@ -248,6 +248,9 @@ and being told yes, with these four:
 4. The cost figures are one trial per cell, and the pilot's own test failed once on a busy machine without a cause
    being found (it passed in nine repeats, and in CI).
 
-Recorded with `wk approve R12.look --by ian`. Still the owner's outside this file: the `v0.2.0` tag, and the two
+Recorded with `wk approve R12.look --by ian`. The live results (`R18.look`: pass rate, cost and time for each
+arm) were put in front of him the same day as one table, taken from `live-acceptance.md`, with the question "Tick
+the live-results sign-off in your name, and merge pull request 5 ...?"; his answer was "Yes"
+(`wk approve R18.look --by ian`). `wk reconcile` then marked the initiative done. Still the owner's outside this file: the `v0.2.0` tag, and the two
 repository settings (`migration.md`).
 
