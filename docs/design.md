@@ -234,8 +234,11 @@ returns `ask-owner` once nothing else can run. `budget.max_attempts`, `max_cost_
   Codex first time). Codex ran as `codex exec -m gpt-6.2-sol ...` given as the agent command, not as the bare
   `codex` preset. A complex-tier run with real judges followed on Claude (`docs/evidence/2026-12-08-live-complex.md`:
   a planted unneeded task refused by the plan reviewer, a planted flaw refused in code review, both repaired, a
-  decision settled; it passed on its second attempt, after three more faults were fixed). Not yet: the separate
-  worker user with a real model (the session's Claude sign-in is readable by root only, and was not handed over). Windows names are in the allowlist but untested, and stopping an
+  decision settled; it passed on its second attempt, after three more faults were fixed). The separate
+  worker user ran with a real model on Codex, 2026-12-09: a whole small managed run, and the planning of the complex
+  case (`docs/evidence/2026-12-09-live-worker-user.md`). Not yet under it: a code review, its repair and an agent's
+  decision, because on Codex the plan review of the complex case refused every plan it was shown (ten in two runs)
+  and only the launch budget ended it; that is not fixed (same file). Windows names are in the allowlist but untested, and stopping an
   agent a dead driver left behind is not done on Windows.
 - The Claude preset starts agents with `--permission-mode acceptEdits`, which approves edits only: "other shell
   commands and network requests still need an `--allowedTools` entry or a `permissions.allow` rule"

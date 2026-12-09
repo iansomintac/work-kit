@@ -8,7 +8,7 @@
 // The plan reviews, the corrected plan, the decision, the other builds, the code reviews and the repair are real.
 // PLANT_REAL=<JSON argv> names the real agent; without it, the Claude preset (agentArgv in lib/driver.mjs).
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as W from '../../lib/work.mjs';
@@ -18,8 +18,12 @@ const E = process.env;
 const here = dirname(fileURLToPath(import.meta.url));
 const root = E.WK_ROOT || process.cwd();
 const prompt = readFileSync(0, 'utf8');
+// FIXTURE_DIR: where the markers go when the agent may not write under .work/ (a separate worker user).
+const marks = E.FIXTURE_DIR || join(root, '.work', '.local');
+// Who each launch ran as, for the pilot's worker-user grader.
+if (E.FIXTURE_DIR) appendFileSync(join(marks, 'uids'), `${E.WK_ACTOR || E.WK_ROLE} ${process.getuid?.()}\n`);
 const once = (name) => {
-  const f = join(root, '.work', '.local', `plant-${name}`);
+  const f = join(marks, `plant-${name}`);
   if (existsSync(f)) return false;
   mkdirSync(dirname(f), { recursive: true });
   writeFileSync(f, '');

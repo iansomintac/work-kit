@@ -17,7 +17,7 @@
 // --max-budget-usd cap. Codex has no spending flag: its limit is the clock and the ceiling between launches.
 // Writes results.json and results.md, and each launch's output, to the evidence folder.
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import * as W from '../lib/work.mjs';
@@ -270,7 +270,7 @@ async function managed(c, { tool, dir, env, o, logTo }) {
   }
   const end = W.loadWork(dir, 'greet');
   const check = wk(dir, ['check', '--rerun'], env);
-  const extra = { 'wk run did not finish': exit === 0 && end.status === 'done', 'wk check --rerun fails': check.status === 0, 'the work was left uncommitted': !W.uncommitted(dir) };
+  const extra = { 'wk run did not finish': exit === 0 && end.status === 'done', 'wk check --rerun fails': check.status === 0, 'the work was left uncommitted': !W.uncommitted(dir), ...(o.workerUid ? workerChecks(dir, env, o.workerUid) : {}) };
   if (c.kill) {
     Object.assign(extra, { 'the driver was never killed': !!killed, 'finished work was started again': !!killed && starts(end, killed.verified) === killed.starts, 'no state was committed before the kill': !!killed && killed.committed > 0 });
   }
@@ -291,7 +291,7 @@ async function complex(c, { tool, dir, env, o, logTo, real, cap }) {
   git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'the ask');
   const t0 = Date.now();
   let log = ''; let exit = 1; let ownerStops = 0;
-  for (let round = 0; round < 4; round++) {
+  for (let round = 0; round < 10; round++) { // the launch limit is what bounds it: each corrected plan comes back to the owner
     if (round) {
       const left = cap - launched(log);
       if (left <= 0) { log += '[pilot] the launch limit for this run is used up\n'; exit = 3; break; }
@@ -326,6 +326,7 @@ async function complex(c, { tool, dir, env, o, logTo, real, cap }) {
     'the repair was never accepted': reviews.length > 1 && reviews[reviews.length - 1] === true,
     'no agent settled the question a task waits on': !waited || (d('D1').choice != null && d('D1').by !== 'pilot'),
     'an agent answered a question only the owner may': d('D2').choice == null,
+    ...(o.workerUid ? workerChecks(dir, env, o.workerUid) : {}),
   };
   writeFileSync(logTo, log);
   let usd = W.spent(end);
@@ -333,11 +334,32 @@ async function complex(c, { tool, dir, env, o, logTo, real, cap }) {
   return { exit, secs: Math.round((Date.now() - t0) / 100) / 10, usd: Math.round(usd * 1e4) / 1e4, launches: launched(log), owner_stops: ownerStops, tasks: end.tasks.map((t) => `${t.id}:${t.state}`), reviews, decided: d('D1').choice != null ? `D1 by ${d('D1').by}` : (waited ? 'D1 open' : 'no task waited on D1'), extra };
 }
 
+/** With --worker-uid: did every launch run as that user, is the work its own, and is the state out of its reach? */
+function workerChecks(dir, env, uid) {
+  // Each launch's user is written down only where the agent is started through plant.mjs (the complex case).
+  const ran = existsSync(join(env.FIXTURE_DIR, 'uids')) ? readFileSync(join(env.FIXTURE_DIR, 'uids'), 'utf8').trim().split('\n').map((l) => Number(l.split(' ')[1])) : null;
+  const files = out(dir, 'ls-files').split('\n').filter((f) => f && !f.startsWith('.work/') && existsSync(join(dir, f)));
+  const state = join(dir, '.work', 'greet.json');
+  const before = readFileSync(state, 'utf8');
+  const tried = spawnSync('sh', ['-c', 'echo forged >> .work/greet.json; mv .work .work-gone'], { cwd: dir, uid, gid: uid, encoding: 'utf8' });
+  return {
+    'a launch ran as someone other than the worker user': !ran || (ran.length > 0 && ran.every((u) => u === uid)),
+    'the work does not belong to the worker user': files.length > 0 && files.every((f) => statSync(join(dir, f)).uid === uid),
+    'the state file belongs to the worker user': statSync(state).uid === process.getuid(),
+    'the worker user could change, remove or replace the state': tried.status !== 0 && existsSync(state) && readFileSync(state, 'utf8') === before,
+  };
+}
+
 async function one(id, arm, o, n) {
   const c = CASES[id];
   const home = mkdtempSync(join(tmpdir(), 'wk-home-')); // a clean home: the owner's own global instructions are not part of any arm
   const { dir, base } = prepare(c, arm, home);
   const env = { ...(o.tool === 'dry' ? ENV : TOOL_ENV(o.auth)), HOME: home, USERPROFILE: home };
+  if (o.workerUid && arm === 'C') { // the worker's own Codex folder and marker folder: its home under .work/ is made by wk run
+    mkdirSync(join(home, '.codex'), { recursive: true }); mkdirSync(join(home, 'marks'));
+    sh(dir, 'chown', ['-R', `${o.workerUid}:${o.workerUid}`, home]);
+    Object.assign(env, { WK_WORKER_UID: String(o.workerUid), CODEX_HOME: join(home, '.codex'), FIXTURE_DIR: join(home, 'marks') });
+  }
   const tag = `${id}-${arm}-${n}`;
   let r;
   if (arm === 'C') r = await managed(c, { tool: o.tool, dir, env, o, logTo: join(o.evid, `${tag}.log`) });
@@ -377,7 +399,7 @@ async function main() {
   const opt = {};
   for (let i = 0; i < rest.length; i += 2) opt[rest[i].replace(/^--/, '')] = rest[i + 1];
   const tool = opt.tool || 'dry';
-  if (!evid) { process.stderr.write('usage: node test/live.mjs <evidence-dir> --tool dry|claude|codex [--ceiling <usd>] [--cases L2,L3] [--arms A,B,C] [--model <name>] [--cap <usd>] [--minutes <n>] [--trials <n>]\n'); return 2; }
+  if (!evid) { process.stderr.write('usage: node test/live.mjs <evidence-dir> --tool dry|claude|codex [--ceiling <usd>] [--cases L2,L3] [--arms A,B,C] [--model <name>] [--cap <usd>] [--minutes <n>] [--trials <n>] [--worker-uid <uid>]\n'); return 2; }
   mkdirSync(evid, { recursive: true });
   let rows;
   if (tool === 'dry') rows = await dry(evid);
@@ -387,6 +409,11 @@ async function main() {
     if (process.env.WK_LIVE !== '1' || !limited) { process.stderr.write('live.mjs: ' + tool + ' is a real agent' + (auth === 'plan' ? '' : ' and costs money') + '; set WK_LIVE=1 and ' + (auth === 'plan' ? '--launches <n>' : '--ceiling <usd>') + " (the owner's approved limit) to run it\n"); return 2; }
     const [pin, pout, pcached = pin] = String(opt.price || `${PRICE.input},${PRICE.output},${PRICE.cached}`).split(',').map(Number);
     const o = { tool, evid, auth, model: opt.model, cap: Number(opt.cap || 0.5), minutes: Number(opt.minutes || 10), turns: Number(opt.turns || 30), managedBudget: Number(opt['managed-budget'] || 2), managedLaunches: 12, managedCap: Number(opt['managed-launches']) || null, ceiling: Number(opt.ceiling), launches: Number(opt.launches), price: { input: pin, output: pout, cached: pcached } };
+    if (opt['worker-uid']) { // agents and checks as another user (wk run --worker-uid): this script's own git then reads a checkout it does not own
+      o.workerUid = Number(opt['worker-uid']);
+      const trust = { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'safe.directory', GIT_CONFIG_VALUE_0: '*' };
+      Object.assign(process.env, trust); Object.assign(ENV, trust);
+    }
     const cases = String(opt.cases || Object.keys(CASES).join(',')).split(',');
     const arms = String(opt.arms || 'A,B,C').split(',');
     rows = [];
