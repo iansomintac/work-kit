@@ -68,7 +68,8 @@ corrective planner's log of attempt 1 was lost that way). Logs are now added to.
 - Shown with real agents: an independent plan review that refuses a plan, corrective planning, the owner's
   re-approval when requirements change, a code review that refuses work its check had passed, the repair, an agent
   settling a reversible decision and leaving a spend decision alone.
-- **Not shown: the separate worker user with a real model.** In the session this ran in, Claude's sign-in is a file
+- **Not shown: the separate worker user with a real model** (shown since on Codex, in part:
+  `2026-12-09-live-worker-user.md`)**.** In the session this ran in, Claude's sign-in is a file
   only root can read; started as the worker user, `claude auth status` reports `"loggedIn": false`. Giving the
   session's credential to another user would have defeated the protection being tested, so it was not done. The
   boundary itself (the worker cannot write state, read the driver's files or stop the driver) is tested with the

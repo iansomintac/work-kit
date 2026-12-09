@@ -797,6 +797,33 @@ test('a timer that just runs wk run again is supervisor enough: it finishes a ki
   assert.equal(spawnSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).stdout, head, 'and nothing was committed');
 });
 
+test('a plan reviewer nothing satisfies is stopped by the owner, not by the budget', () => {
+  const dir = tempRepo();
+  wk(dir, ['new', 'greet', '--intent', 'add a documented greet function', '--tier', 'complex', '--owner', 'ian']);
+  const run = (env = { FIXTURE_PLAN_REFUSE: '1' }) => wk(dir, ['run', '--agent', FIXTURE], { env });
+  const refusals = (...runs) => runs.reduce((n, r) => n + (r.out.match(/plan review: fail/g) || []).length, 0);
+  assert.equal(run().code, EXIT.owner);
+  assert.equal(wk(dir, ['approve', 'requirements', '--by', 'ian']).code, 0);
+  const first = run(); // two refusals, and the run's own limit of two planning rounds
+  assert.equal(first.code, EXIT.stopped, first.out + first.err);
+  const second = run(); // started again, as a scheduler or an owner's approval would: the third refusal
+  assert.equal(second.code, EXIT.owner, second.out + second.err);
+  assert.equal(refusals(first, second), 3);
+  assert.match(wk(dir, ['next']).out, /refused 3 plans in a row.*wk review-plan --pass --by ian/s);
+  const waiting = run(); // and it stays stopped: no planner, no reviewer
+  assert.equal(waiting.code, EXIT.owner);
+  assert.equal(refusals(waiting), 0);
+  assert.doesNotMatch(waiting.out, /planner-|plan review: /);
+  assert.notEqual(wk(dir, ['review-plan', '--again', '--by', 'reader-1']).code, 0, 'only the owner sends it back');
+  assert.equal(wk(dir, ['review-plan', '--again', '--by', 'ian']).code, 0);
+  const more = run(); // sent back once more: planned and reviewed again
+  assert.ok(refusals(more) >= 1, more.out + more.err);
+  assert.equal(wk(dir, ['review-plan', '--pass', '--by', 'ian']).code, 0);
+  const done = run({});
+  assert.equal(done.code, EXIT.done, done.out + done.err);
+  assert.deepEqual(states(dir), ['T0:verified', 'T1:verified', 'T2:verified']);
+});
+
 test('a rejected plan is corrected before anything is built (same user)', () => {
   const dir = tempRepo();
   wk(dir, ['new', 'greet', '--intent', 'add a documented greet function', '--tier', 'complex', '--owner', 'ian']);

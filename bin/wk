@@ -21,6 +21,7 @@ const HELP = `wk: work-kit (schema ${W.SCHEMA})
   wk review <task> --pass|--fail --by <actor> [--note <text>]   independent review (not the builder)
   wk review-plan --pass|--fail --by <reviewer> [--note "finding; finding"]   complex work: a reader who did not write
                                      the plan judges it before any task starts (needed? repeated? missing?)
+  wk review-plan --again --by <owner>   after three plans refused in a row: send the plan back once more
   wk reopen <task> --why "<cause found and fixed>" [--by <actor>]   a parked task, once (then the owner)
   wk approve <requirements|task|acceptance-id> --by <owner>
   wk decide <D> [--question <q>] [--kind <kind>] [--choice <c>] [--by <actor>] [--why <text>]
@@ -283,8 +284,9 @@ async function main(argv) {
     case 'review': mutate(r, opt, (w) => W.review(w, pos[0], { by: opt.by || process.env.WK_ACTOR, pass: !!opt.pass && !opt.fail, note: opt.note || '' })); out(`${pos[0]}: reviewed`); return 0;
     case 'reopen': mutate(r, opt, (w) => W.reopen(w, pos[0], { by: opt.by || process.env.WK_ACTOR || 'agent', why: opt.why })); out(`${pos[0]}: reopened`); return 0;
     case 'review-plan': {
-      const pr = mutate(r, opt, (w) => W.reviewPlan(w, { by: opt.by || process.env.WK_ACTOR, pass: !!opt.pass && !opt.fail, findings: opt.note ? String(opt.note).split(/;\s*/) : [] }));
-      out(`plan review by ${pr.by}: ${pr.pass ? 'pass' : `fail (${pr.findings.join('; ') || 'no finding given'})`}`);
+      const pr = mutate(r, opt, (w) => W.reviewPlan(w, { by: opt.by || process.env.WK_ACTOR, pass: !!opt.pass && !opt.fail, findings: opt.note ? String(opt.note).split(/;\s*/) : [], again: !!opt.again }));
+      if (opt.again) out(`the refused plan goes back to the planner once more (${opt.by})`);
+      else out(`plan review by ${pr.by}: ${pr.pass ? 'pass' : `fail (${pr.findings.join('; ') || 'no finding given'})`}`);
       return 0;
     }
     case 'approve': mutate(r, opt, (w) => W.approve(w, pos[0], { by: opt.by })); out(`${pos[0]}: approved by ${opt.by}`); return 0;

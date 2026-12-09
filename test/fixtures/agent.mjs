@@ -69,12 +69,15 @@ if (role === 'planner' && /waits on decisions/.test(prompt)) {
   const extra = { id: 'T9', title: 'polish the wording', traces: ['R2'], why: 'nicer to read', depends: ['T2'], verify: { run: 'grep -q polished README.md' } };
   if (!w.requirements.length) report({ asks: full.asks, requirements: full.requirements });
   else if (w.tasks.some((t) => t.id === 'T9')) report({ remove: ['T9'] });
+  // FIXTURE_PLAN_REFUSE: every plan is refused (below), and each corrected plan differs from the last.
+  else if (E.FIXTURE_PLAN_REFUSE) report({ tasks: full.tasks.map(({ state, ...t }) => (t.id === 'T2' ? { ...t, why: `the README lacks the sentence (plan ${w.log.length})` } : t)) });
   else report({ tasks: [...full.tasks.map(({ state, ...t }) => t), ...(E.FIXTURE_PLAN_EXTRA && once('plan-extra') ? [extra] : [])] });
 } else if (role === 'plan-reviewer') {
   if (E.FIXTURE_CRASH_PLAN_REVIEW) { process.kill(Number(E.WK_DRIVER_PID || process.ppid), 'SIGKILL'); process.exit(1); }
   const w = W.loadWork(root, id);
   const unneeded = w.tasks.filter((t) => t.id === 'T9').map((t) => `${t.id} is not needed: ${t.traces.join(', ')} is met by T2 alone`);
-  report(unneeded.length ? { verdict: 'fail', findings: unneeded } : { verdict: 'pass', findings: [] });
+  if (E.FIXTURE_PLAN_REFUSE) report({ verdict: 'fail', findings: ['R1.a would pass a greet() that strips accents'] }); // a reviewer nothing satisfies
+  else report(unneeded.length ? { verdict: 'fail', findings: unneeded } : { verdict: 'pass', findings: [] });
 } else if (role === 'builder') {
   if (E.FIXTURE_SPY) writeFileSync(E.FIXTURE_SPY, JSON.stringify(Object.fromEntries(Object.keys(E).map((k) => [k, 1]))));
   if (E.FIXTURE_TRACE) appendFileSync(E.FIXTURE_TRACE, `start ${task}\n`);

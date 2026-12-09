@@ -302,6 +302,48 @@ test('complex work: each task says why its requirement needs it, and a repeat of
   assert.ok(W.validate(s).some((e) => e.code === 'duplicate' && /T3 repeats T1/.test(e.msg)));
 });
 
+// Seen live (Codex, 2026-12-09, docs/evidence/2026-12-09-live-worker-user.md): a plan reviewer refused ten plans in a
+// row, each corrected plan came back to the owner for its changed requirements, and only the launch budget ended it.
+test('complex work: after three plans refused in a row the owner is asked, and accepts the plan, sends it back once more or says what to change', () => {
+  const w = fresh('complex');
+  W.approve(w, 'requirements', { by: 'ian' });
+  w.planner = 'planner-1';
+  const refuse = (n) => { w.tasks[2].why = `the README lacks the sentence (plan ${n})`; W.reviewPlan(w, { by: `reader-${n}`, pass: false, findings: [`not good enough (${n})`] }); };
+  refuse(1); assert.equal(W.next(w).action, 'fix-plan');
+  refuse(2); assert.equal(W.next(w).action, 'fix-plan');
+  refuse(3);
+  const n = W.next(w);
+  assert.equal(n.action, 'ask-owner');
+  assert.match(n.reason, /refused 3 plans in a row/);
+  assert.match(n.reason, /not good enough \(3\)/, 'the owner is shown what the reviewer last said');
+  assert.match(n.reason, /wk review-plan --pass --by ian/);
+  assert.match(n.reason, /wk review-plan --again --by ian/);
+  // Sending it back is the owner's call, not a reviewer's or a planner's.
+  assert.throws(() => W.reviewPlan(w, { by: 'reader-9', again: true }), /only the owner/);
+  W.reviewPlan(w, { by: 'ian', again: true });
+  const back = W.next(w);
+  assert.equal(back.action, 'fix-plan'); // the reviewer's findings go to the planner, and the count starts again
+  assert.match(back.errors[0].msg, /not good enough \(3\)/);
+  refuse(4); refuse(5); assert.equal(W.next(w).action, 'fix-plan');
+  refuse(6); assert.equal(W.next(w).action, 'ask-owner');
+  // The owner says what to change: the finding is theirs now, and the count starts again.
+  W.reviewPlan(w, { by: 'ian', pass: false, findings: ['drop the usage example'] });
+  const told = W.next(w);
+  assert.equal(told.action, 'fix-plan');
+  assert.match(told.errors[0].msg, /plan review by ian: drop the usage example/);
+  // A plan that passes starts the count again: it is three in a row, not three ever.
+  refuse(7); refuse(8);
+  w.tasks[2].why = 'the README lacks the sentence (plan 9)';
+  W.reviewPlan(w, { by: 'reader-9', pass: true });
+  assert.equal(W.next(w).action, 'start');
+  refuse(10); assert.equal(W.next(w).action, 'fix-plan');
+  refuse(11); refuse(12); assert.equal(W.next(w).action, 'ask-owner');
+  // The owner accepts the plan as it is written.
+  W.reviewPlan(w, { by: 'ian', pass: true });
+  assert.equal(W.next(w).action, 'start');
+  assert.throws(() => W.reviewPlan(w, { by: 'ian', again: true }), /no refused plan/);
+});
+
 test('complex work: a reader who did not write the plan reviews it before any task starts; a rejected plan goes back to the planner', () => {
   const w = fresh('complex');
   W.approve(w, 'requirements', { by: 'ian' });
