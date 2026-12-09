@@ -57,7 +57,7 @@ list price, cached input at the cached rate.
 | L5 | C | pass | 155.2 | 0.2238 | 3 | planner, two builders, done; the loop made the commits |
 | L6 | C | pass | 138.8 | 0.2291 | 3 | killed once T1 was verified, continued, verified work untouched |
 | L7 | C | FAIL | - | 0.5970 | 8 | 2026-12-09, agents as a separate worker user: every launch ran as that user; three plans refused in a row, no build reached |
-| L7 | C | FAIL | - | 1.4700 | 16 | the same again: seven plans refused in a row; stopped by hand at 16 of 20 launches. The loop now stops for the owner after three (not run against Codex) |
+| L7 | C | FAIL | - | 1.4700 | 16 | the same again: seven plans refused in a row; stopped by hand at 16 of 20 launches. The loop now stops for the owner after three (a rule untested on Codex) |
 | L5 | C | pass | 178.7 | 0.2624 | 4 | 2026-12-09, agents as a separate worker user: planner and builders ran as that user, the state stayed out of its reach |
 
 Totals for stage 3: 14 runs, 16 launches, 630.8 seconds, an estimated $1.00 of the $10 ceiling. Every run passed on
