@@ -63,10 +63,14 @@ the owner. Nothing in the loop ends this but the launch budget. On Claude the sa
 Tried between runs 1 and 2, and taken out again because it did not help: telling the reviewer that no check rules
 out every wrong program and that one written on purpose to fool the check is not a finding.
 
-Not fixed. The smallest change that would end it is a rule, not wording: after a set number of refused plans in a
-row the loop stops for the owner with the findings, who can pass the plan (`wk review-plan --pass --by <owner>`,
-which exists) or let it go on. That is the owner's to approve, and showing it live on Codex would cost about as
-much again as run 2.
+Fixed the same day by a rule, not by wording, on the owner's yes: after three plans refused in a row the loop stops
+for the owner with the reviewer's last findings (`next` returns `ask-owner`). The owner accepts the plan as written
+(`wk review-plan --pass --by <owner>`), sends it back once more (`wk review-plan --again --by <owner>`) or says what
+to change (`wk review-plan --fail --by <owner> --note "..."`). A pass, or any review by the owner, starts the count
+again; the count is kept in the state file, so approvals and restarts in between do not reset it. Tested with a
+scripted reviewer nothing satisfies (`test/work.test.mjs`, `test/hardening.test.mjs`: three refusals, then the run
+stays stopped with no planner or reviewer started until the owner answers). Not run against Codex: the owner chose
+not to pay for that run (about as much again as run 2).
 
 ## Changed
 
@@ -75,4 +79,6 @@ much again as run 2.
 - `test/fixtures/plant.mjs`: its markers go to `FIXTURE_DIR` when given (a worker user may not write under `.work/`),
   and with it each launch writes down its user.
 
-No change to `lib/` or `bin/`.
+- `lib/work.mjs`, `bin/wk`: the rule above (`PLAN_REFUSALS`, `plan_review.refused`, `wk review-plan --again`).
+
+After it: 99 tests pass, 96/96 deliberate breaks caught.

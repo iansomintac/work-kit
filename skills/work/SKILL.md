@@ -60,7 +60,9 @@ verified by one check, or when its packet needs more context than the task itsel
 Complex work: every task that serves a requirement also carries `why`, one sentence on why the requirement needs
 it ("R3 mentions it" is not a reason; "R3's check reads this file" is). Then someone who did not write the plan
 reads it against the requirements and records `wk review-plan --pass|--fail --by <name> --note "finding; finding"`:
-no task starts before that, and a task changed afterwards needs it again.
+no task starts before that, and a task changed afterwards needs it again. Three plans refused in a row go to the
+owner, who accepts the plan (`--pass`), sends it back once more (`wk review-plan --again --by <owner>`) or says what
+to change (`--fail --note`).
 
 ## 5. Validate coverage
 

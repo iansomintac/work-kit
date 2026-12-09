@@ -72,7 +72,10 @@ Rules, all in `validate()`:
 9. Complex work: no task starts until a reader who did not write the plan has reviewed the tasks as they are now
    written (`plan_review`, keyed by a hash of each task's definition and of the requirements it was read against;
    `wk review-plan`). A changed or added task, or changed requirements, need a new review; a rejected plan goes back
-   to the planner with the findings, at most twice.
+   to the planner with the findings, at most twice in one run. After three plans refused in a row (`plan_review.refused`,
+   kept in the state file, so it counts across runs) the next action is `ask-owner`: the owner accepts the plan as
+   written (`wk review-plan --pass`), sends it back once more (`--again`) or says what to change (`--fail --note`).
+   A pass, or any review by the owner, starts the count again.
 
 Rules 6 to 9 use the one state file; there is no second planning store. What they cannot do is judge meaning: a
 plausible reason for a pointless task passes rule 6, which is why rule 9 puts a second reader on it and rule 8
@@ -238,7 +241,8 @@ returns `ask-owner` once nothing else can run. `budget.max_attempts`, `max_cost_
   worker user ran with a real model on Codex, 2026-12-09: a whole small managed run, and the planning of the complex
   case (`docs/evidence/2026-12-09-live-worker-user.md`). Not yet under it: a code review, its repair and an agent's
   decision, because on Codex the plan review of the complex case refused every plan it was shown (ten in two runs)
-  and only the launch budget ended it; that is not fixed (same file). Windows names are in the allowlist but untested, and stopping an
+  and only the launch budget ended it. The loop now stops for the owner after three refusals in a row (rule 9 above),
+  tested with a scripted reviewer nothing satisfies; that rule has not been run against Codex. Windows names are in the allowlist but untested, and stopping an
   agent a dead driver left behind is not done on Windows.
 - The Claude preset starts agents with `--permission-mode acceptEdits`, which approves edits only: "other shell
   commands and network requests still need an `--allowedTools` entry or a `permissions.allow` rule"
