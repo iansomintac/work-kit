@@ -3,7 +3,7 @@
   "id": "universal-standard",
   "intent": "Evolve work-kit into one adaptive, outcome-driven, reliably enforced development workflow across Claude Code, Codex and Yunagi Hours, with work-kit as the canonical source of the methodology (Ian, 2026-12-07).",
   "tier": "complex",
-  "status": "active",
+  "status": "done",
   "owner": "ian",
   "base": "c2936e80b323c42424394006127d17b683589a5a",
   "asks": [
@@ -993,7 +993,7 @@
       "verify": {
         "accept": "R12.look"
       },
-      "state": "awaiting",
+      "state": "verified",
       "builder": "lead",
       "evidence": [
         {
@@ -1002,6 +1002,12 @@
           "commit": "c2936e80b323c42424394006127d17b683589a5a",
           "check": null,
           "ok": true
+        },
+        {
+          "at": "2026-12-09T23:04:08.742Z",
+          "by": "ian",
+          "ok": true,
+          "human": true
         }
       ],
       "last_failure": null
@@ -1509,7 +1515,472 @@
     }
   ],
   "costs": [],
-  "reconciliations": [],
+  "reconciliations": [
+    {
+      "at": "2026-12-09T23:12:10.958Z",
+      "commit": "34d86871074ebb4180da86e4d3d54ccf0ffeb64f",
+      "ok": false,
+      "failing": [
+        "R18.look"
+      ],
+      "unfinished": [],
+      "results": [
+        {
+          "accept": "R1.a",
+          "requirement": "R1",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R2.a",
+          "requirement": "R2",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R3.a",
+          "requirement": "R3",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R4.a",
+          "requirement": "R4",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R5.a",
+          "requirement": "R5",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R6.a",
+          "requirement": "R6",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R7.a",
+          "requirement": "R7",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R8.a",
+          "requirement": "R8",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R9.a",
+          "requirement": "R9",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R10.a",
+          "requirement": "R10",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R11.a",
+          "requirement": "R11",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R12.look",
+          "requirement": "R12",
+          "human": true,
+          "ok": true
+        },
+        {
+          "accept": "R13.a",
+          "requirement": "R13",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R14.a",
+          "requirement": "R14",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R15.a",
+          "requirement": "R15",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R16.a",
+          "requirement": "R16",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R17.a",
+          "requirement": "R17",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R18.a",
+          "requirement": "R18",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R18.b",
+          "requirement": "R18",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R18.look",
+          "requirement": "R18",
+          "human": true,
+          "ok": false
+        },
+        {
+          "accept": "R19.a",
+          "requirement": "R19",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R19.b",
+          "requirement": "R19",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R19.c",
+          "requirement": "R19",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R20.a",
+          "requirement": "R20",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R20.b",
+          "requirement": "R20",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R21.a",
+          "requirement": "R21",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R22.a",
+          "requirement": "R22",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R22.b",
+          "requirement": "R22",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R22.c",
+          "requirement": "R22",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R22.d",
+          "requirement": "R22",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R23.a",
+          "requirement": "R23",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R23.b",
+          "requirement": "R23",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R24.a",
+          "requirement": "R24",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R24.b",
+          "requirement": "R24",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R24.c",
+          "requirement": "R24",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R25.a",
+          "requirement": "R25",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R25.b",
+          "requirement": "R25",
+          "ok": true,
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "at": "2026-12-09T23:44:08.292Z",
+      "commit": "faa471e4a65017b871c33aed5862493fb3b5d223",
+      "ok": true,
+      "failing": [],
+      "unfinished": [],
+      "results": [
+        {
+          "accept": "R1.a",
+          "requirement": "R1",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R2.a",
+          "requirement": "R2",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R3.a",
+          "requirement": "R3",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R4.a",
+          "requirement": "R4",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R5.a",
+          "requirement": "R5",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R6.a",
+          "requirement": "R6",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R7.a",
+          "requirement": "R7",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R8.a",
+          "requirement": "R8",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R9.a",
+          "requirement": "R9",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R10.a",
+          "requirement": "R10",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R11.a",
+          "requirement": "R11",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R12.look",
+          "requirement": "R12",
+          "human": true,
+          "ok": true
+        },
+        {
+          "accept": "R13.a",
+          "requirement": "R13",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R14.a",
+          "requirement": "R14",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R15.a",
+          "requirement": "R15",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R16.a",
+          "requirement": "R16",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R17.a",
+          "requirement": "R17",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R18.a",
+          "requirement": "R18",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R18.b",
+          "requirement": "R18",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R18.look",
+          "requirement": "R18",
+          "human": true,
+          "ok": true
+        },
+        {
+          "accept": "R19.a",
+          "requirement": "R19",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R19.b",
+          "requirement": "R19",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R19.c",
+          "requirement": "R19",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R20.a",
+          "requirement": "R20",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R20.b",
+          "requirement": "R20",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R21.a",
+          "requirement": "R21",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R22.a",
+          "requirement": "R22",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R22.b",
+          "requirement": "R22",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R22.c",
+          "requirement": "R22",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R22.d",
+          "requirement": "R22",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R23.a",
+          "requirement": "R23",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R23.b",
+          "requirement": "R23",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R24.a",
+          "requirement": "R24",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R24.b",
+          "requirement": "R24",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R24.c",
+          "requirement": "R24",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R25.a",
+          "requirement": "R25",
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "accept": "R25.b",
+          "requirement": "R25",
+          "ok": true,
+          "exit": 0
+        }
+      ]
+    }
+  ],
   "log": [
     {
       "at": "2026-12-07T08:34:06.281Z",
@@ -1986,6 +2457,34 @@
       "event": "decided",
       "by": "ian",
       "note": "D1: yes: merge pull request 3 into main and tag v0.2.0"
+    },
+    {
+      "at": "2026-12-09T23:03:59.086Z",
+      "event": "approved",
+      "by": "ian",
+      "note": "R12.look"
+    },
+    {
+      "at": "2026-12-09T23:04:08.742Z",
+      "event": "verified",
+      "task": "T12",
+      "by": "ian",
+      "note": "approved by a person"
+    },
+    {
+      "at": "2026-12-09T23:12:10.961Z",
+      "event": "reconcile-failed",
+      "note": "R18.look"
+    },
+    {
+      "at": "2026-12-09T23:36:13.960Z",
+      "event": "approved",
+      "by": "ian",
+      "note": "R18.look"
+    },
+    {
+      "at": "2026-12-09T23:44:08.295Z",
+      "event": "done"
     }
   ],
   "pins": {
@@ -2060,5 +2559,17 @@
       "T25": "59beb467f0533a402329abbb19074cf686aefec2c4ffc41da078b9c2a9c753e9"
     },
     "requirements": "5574daeeb77ea3fb7870b131469f4ff8e5b9443ee5c2f8a3db22c86f32af121c"
-  }
+  },
+  "human_checks": [
+    {
+      "id": "R12.look",
+      "by": "ian",
+      "at": "2026-12-09T23:03:59.085Z"
+    },
+    {
+      "id": "R18.look",
+      "by": "ian",
+      "at": "2026-12-09T23:36:13.959Z"
+    }
+  ]
 }

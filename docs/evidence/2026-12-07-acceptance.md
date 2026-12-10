@@ -233,3 +233,24 @@ merge had found four faults in how the loop commits a builder's work (fixed, `do
 after the rule of 2026-12-09 that stops a plan review nothing satisfies (`docs/evidence/2026-12-09-live-worker-user.md`). All live rows:
 `docs/evidence/live-acceptance.md`. Everything else in this file is
 scripted.
+
+## The owner's acceptance, 2026-12-09
+
+Ian, in the session of 2026-12-09: "Yes" to "Mark your acceptance in work-kit's record, with these four limits
+noted, through a small pull request to main?", after asking whether the lead would call 0.2 done with the limits
+and being told yes, with these four:
+
+1. The complex case has not finished on Codex: its plan reviewer refused every plan it was shown. The rule that
+   stops for the owner after three refusals in a row is tested with a scripted reviewer, not against Codex.
+2. Under the separate worker user, a real model has planned and built; a code review, its repair and an agent's
+   decision have not been run under it with a real model.
+3. Not shown at all: Windows, a usage limit met in the middle of a run, a restart from a scheduler.
+4. The cost figures are one trial per cell, and the pilot's own test failed once on a busy machine without a cause
+   being found (it passed in nine repeats, and in CI).
+
+Recorded with `wk approve R12.look --by ian`. The live results (`R18.look`: pass rate, cost and time for each
+arm) were put in front of him the same day as one table, taken from `live-acceptance.md`, with the question "Tick
+the live-results sign-off in your name, and merge pull request 5 ...?"; his answer was "Yes"
+(`wk approve R18.look --by ian`). `wk reconcile` then marked the initiative done. Still the owner's outside this file: the `v0.2.0` tag, and the two
+repository settings (`migration.md`).
+
